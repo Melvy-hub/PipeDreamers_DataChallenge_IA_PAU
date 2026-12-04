@@ -1,0 +1,9 @@
+# Tout est ignoré par défaut
+*
+
+# Autorise Git à parcourir les sous-dossiers
+!*/
+
+# Fichiers à suivre 
+!/.gitignore
+!/README.md
