@@ -7,3 +7,7 @@
 # Fichiers à suivre 
 !/.gitignore
 !/README.md
+!/requirements.txt
+
+!/notebooks/analyse_par_distance_donnees_1970.ipynb
+!/notebooks/exploitation_donnees_1970_1.ipynb
