@@ -11,3 +11,9 @@
 
 !/notebooks/analyse_par_distance_donnees_1970.ipynb
 !/notebooks/exploitation_donnees_1970_1.ipynb
+
+# Notebooks méthode statistique
+!/notebook_methode_statistique/*.ipynb
+
+# Notebooks méthode IA
+!/notebook_methode_IA/*.ipynb

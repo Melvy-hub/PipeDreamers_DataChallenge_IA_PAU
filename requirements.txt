@@ -6,3 +6,5 @@ ipykernel
 pathlib
 scipy
 folium
+scikit-learn
+xgboost
