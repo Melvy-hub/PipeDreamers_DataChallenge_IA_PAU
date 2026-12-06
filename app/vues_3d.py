@@ -177,16 +177,12 @@ def rame(hauteur: int = 500) -> None:
         return
     r = d["rame"]
     km = lambda m: fr(m / 1000, 2)
-    st.markdown(f'<div id="rame" style="font-family:\'{t.POLICE_MESURE}\',monospace;font-size:14px;color:{t.TEXTE_2};'
-                f'margin-top:26px">ZONE Z1 · LA RAME SUR LA ZONE</div>'
-                f'<h2 class="titre-bloc-3d" style="padding:0;line-height:1.3;font-family:\'{t.POLICE_TITRE}\',sans-serif;font-weight:700;font-size:22px;margin:4px 0">'
-                f'Au km {km(r["debut_m"])}, le moteur instrumenté vibre {fr(r["exces"], 1)} fois plus que la normale, '
-                f'à {r["forts"]} passages sur {r["total"]}</h2>'
-                f'<div style="font-size:14px;color:{t.TEXTE_2}">Comparé aux passages à la même vitesse et au même régime '
-                f'(freinage, accélération, stable) · train 2 · boîtier B2-TM1</div>'
-                f'<div style="font-size:14px;color:{t.TEXTE_2};margin-top:4px">Origine de « Z1 » : la zone la plus forte '
-                f'de notre analyse préliminaire à un seul boîtier (B2-TM1, une soirée). Ce n’est pas un découpage '
-                f'du jeu de données du jury. Elle chevauche en partie la priorité 1 (PK 5 380 à 5 460).</div>',
+    # En-tête court : la phrase-pont relie le trajet au zoom, puis la réponse en une ligne (le détail va en note)
+    st.markdown(f'<div id="rame" style="font-family:&quot;{t.POLICE_MESURE}&quot;,monospace;font-size:14px;color:{t.TEXTE_2};'
+                f'margin-top:26px">ZOOM SUR LE CAPTEUR · ce qu’il mesure quand le train passe sur la zone</div>'
+                f'<h2 class="titre-bloc-3d" style="padding:0;line-height:1.3;font-family:&quot;{t.POLICE_TITRE}&quot;,sans-serif;'
+                f'font-weight:700;font-size:22px;margin:4px 0 10px">Au km {km(r["debut_m"])}, le moteur vibre '
+                f'{fr(r["exces"], 1)} fois plus que la normale, {r["forts"]} passages sur {r["total"]}</h2>',
                 unsafe_allow_html=True)
     # Bloc 3D à PLEINE LARGEUR (la donnée était trop petite dans une colonne), avec légende et schéma 2D en coin,
     # comme la référence de Melvyn (vidéo « Site Radio » du 2026-12-06)
@@ -222,7 +218,8 @@ font-size:14px; line-height:1.35; }} .tuile-3d b {{ display:block; font-family:'
 font-size:24px; color:{t.CRITIQUE_TEXTE}; margin-bottom:4px; }}</style>""", unsafe_allow_html=True)
     _decision(r, km)
     st.markdown(f'<div style="font-size:13px;color:{t.TEXTE_2};margin-top:8px">Rame illustrative · un seul boîtier '
-                f'(B2-TM1), une soirée.</div>', unsafe_allow_html=True)
+                f'(B2-TM1), une soirée · zone de notre analyse préliminaire, qui chevauche la priorité 1 '
+                f'(PK 5 380 à 5 460).</div>', unsafe_allow_html=True)
 
 
 COMPOSITION = [("DM1", [("B1", ["TM1", "TM2"]), ("B2", ["TM1", "TM2"])]),

@@ -286,9 +286,8 @@ function ouvrirAlerte(nom) {
   alerte.querySelector(".envoyer").onclick = () => fermerAlerte("équipe demandée");
   alerte.querySelector(".rame").onclick = () => {        // ouvre le volet « Voir la rame » de la page et y descend
     try {
-      const volet = [...window.parent.document.querySelectorAll("details")]
-        .find(e => e.textContent.includes("Voir la rame"));
-      if (volet) { if (!volet.open) volet.querySelector("summary").click(); volet.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      const cible = window.parent.document.getElementById("rame");
+      if (cible) { cible.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     } catch (e) { /* page hors Streamlit : rien à ouvrir */ }
   };
   if (!fige) minuterie = setTimeout(() => fermerAlerte("signalée · à traiter"), 7000);   // sans action : reste à traiter

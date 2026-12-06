@@ -64,6 +64,5 @@ st.markdown(f'<div style="font-family:\'{t.POLICE_MESURE}\',monospace;font-size:
             unsafe_allow_html=True)
 
 # La rame n'est pas sur la maquette validée : elle reste disponible, repliée, pour ne pas surcharger la page
-with st.expander("Voir la rame sur la zone la plus forte (analyse à un seul boîtier)"):
-    vues_3d.rame()
+vues_3d.rame()      # affichée directement : dans un volet fermé, le visiteur ne la voyait pas (retour de Melvyn)
 c.note_bas(essai=False)
