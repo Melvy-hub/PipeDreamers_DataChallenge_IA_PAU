@@ -1,0 +1,21 @@
+# Configuration de l'app (lue par Streamlit quand on lance depuis la racine du projet).
+# But : retirer tout ce qui fait « app Streamlit par défaut » pour coller aux maquettes (charte d'essai).
+
+[theme]
+base = "light"
+backgroundColor = "#F5F6F7"            # calque technique (charte.md §2)
+secondaryBackgroundColor = "#16233A"   # barre latérale bleu nuit, comme les maquettes
+textColor = "#16233A"                  # encre principale (contraste 14,5)
+primaryColor = "#00949E"               # turquoise de la méthode statistique
+
+[client]
+toolbarMode = "minimal"                # pas de menu développeur ni de bouton « Deploy »
+showSidebarNavigation = false          # le menu est la ligne de métro dessinée par composants.menu()
+
+[server]
+headless = true
+address = "localhost"                  # visible seulement sur l'ordinateur de Melvyn (phase locale)
+enableStaticServing = true             # sert app/static/ (polices locales, aucune dépendance en ligne)
+
+[browser]
+gatherUsageStats = false

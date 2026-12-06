@@ -9,3 +9,6 @@ folium
 scikit-learn
 xgboost
 lightgbm
+# Application Streamlit (dossier app/) : st.navigation et la largeur des graphiques demandent une version récente
+streamlit>=1.68
+pyarrow

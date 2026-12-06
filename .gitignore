@@ -28,3 +28,12 @@
 !/notebooks/outputs_TM2/*.png
 
 !/notebook_methode_IA/README.md
+
+# Application Streamlit (branche visualisation-streamlit) : le code, les polices, Three.js et les données ouvertes
+# (communes, réseau Idelis). Les données Alstom restent dans data/, jamais versionné (l'app les lit en local).
+!/.streamlit/config.toml
+!/app/**
+# Vues 3D figées : vrais agrégats et forme de la trace (confidentiel), jamais versionnées
+/app/static/vues_3d/*
+# Caches Python
+**/__pycache__/
