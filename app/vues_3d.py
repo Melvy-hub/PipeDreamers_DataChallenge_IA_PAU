@@ -130,7 +130,7 @@ def _spectre(r: dict) -> alt.LayerChart:
     d = pd.DataFrame({"f": s["f"], "tronçon Z1": s["zone"], "ailleurs, même vitesse": s["ailleurs"]}).melt(
         "f", var_name="où", value_name="énergie")
     bande = alt.Chart(pd.DataFrame({"a": [20], "b": [50]})).mark_rect(color=t.CRITIQUE_FOND).encode(x="a:Q", x2="b:Q")
-    texte = alt.Chart(pd.DataFrame({"x": [35], "t": [f"20–50 Hz : ×{fr(s['rapport_bande'], 0)} d'énergie"]})).mark_text(
+    texte = alt.Chart(pd.DataFrame({"x": [35], "t": [f"20-50 Hz : ×{fr(s['rapport_bande'], 0)} d'énergie"]})).mark_text(
         dy=-8, font=t.POLICE_MESURE, fontSize=12, color=t.CRITIQUE_TEXTE, baseline="bottom").encode(
         x="x:Q", y=alt.value(0), text="t:N")
     lignes = alt.Chart(d).mark_line(strokeWidth=1.8).encode(
@@ -227,7 +227,7 @@ font-size:24px; color:{t.CRITIQUE_TEXTE}; margin-bottom:4px; }}</style>""", unsa
         v0, v1 = r["spectre"]["vitesses"]
         st.markdown(f'<div style="font-weight:600;font-size:16px">À quel rythme ça vibre ?</div>'
                     f'<div style="font-size:14px;color:{t.TEXTE_2}">énergie par fréquence · Z1 contre le reste de la '
-                    f'ligne à {v0}–{v1} km/h</div>', unsafe_allow_html=True)
+                    f'ligne à {v0}-{v1} km/h</div>', unsafe_allow_html=True)
         st.altair_chart(_spectre(r), width="stretch")
         composants.source("Énergie par fréquence (méthode de Welch, 3 axes additionnés), moyenne des passages dans Z1, "
                           "comparée au reste de la ligne à vitesse comparable : boîtier B2-TM1, une soirée.",
@@ -296,7 +296,7 @@ def _decision(r: dict, km) -> None:
     etapes = [("Anormal ?", f"oui, ×{fr(r['exces'], 1)} à régime égal", VERT),
               ("Répété ?", f"oui, {r['forts']} passages sur {r['total']}", VERT),
               ("Voie ou moteur ?", "en attente des 3 autres kits", "#B07A00"),
-              ("Action ?", f"rail km {km(r['debut_m'])}–{km(r['fin_m'])} ou moteur TM1", t.TEXTE_2)]
+              ("Action ?", f"rail km {km(r['debut_m'])}-{km(r['fin_m'])} ou moteur TM1", t.TEXTE_2)]
     cases = "".join(f'<div style="flex:1;background:#FFFFFF;border:1.5px solid {c};border-radius:6px;padding:8px 12px">'
                     f'<div style="color:{c};font-weight:600;font-size:15px">{i + 1} · {html.escape(q)}</div>'
                     f'<div style="font-size:14px">{html.escape(rep)}</div></div>'

@@ -67,4 +67,4 @@ with droite:
              profil[["troncon", "pk_debut_m", "v_rms", "exces", "niveau"]].rename(
                  columns={"pk_debut_m": "début (m)", "v_rms": "vibration (g)", "exces": "× la normale"}))
 
-c.note_bas("Chiffres des tuiles : sujet du challenge.")
+c.note_bas("Chiffres des tuiles : sujet du challenge. Couleurs de la carte : essai sur un seul capteur, indicatives.", essai=False)
