@@ -65,4 +65,4 @@ st.markdown(f"""<div style="display:grid;grid-template-columns:44px 1fr 28px 0.8
 
 c.a_retenir("Défaut de voie = anormal pour sa vitesse, répété, vu par plusieurs capteurs : "
             "c'est le cas du PK 5 400 (à 5,4 km du terminus ouest).")
-c.note_bas("Source : exploration de l'équipe (présentation de Ruth, diapos 3 à 14).")
+c.note_bas("Source : exploration de l'équipe (présentation de Ruth, diapos 3 à 14).", essai=False)

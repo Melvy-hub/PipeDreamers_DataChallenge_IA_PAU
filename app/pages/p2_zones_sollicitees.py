@@ -109,4 +109,4 @@ with droite:
                       f'background:{coul}"></span></span><span class="compte">{n} / 3</span></span></span></div>')
     st.markdown(f'<div class="classement">{"".join(lignes)}</div>', unsafe_allow_html=True)
     c.a_retenir("3 capteurs : la voie, à inspecter. Un seul : le capteur.")
-c.note_bas()
+c.note_bas(essai=False)

@@ -245,14 +245,15 @@ def limite(texte: str) -> None:
                 f'<span style="color:{t.TEXTE_2}">Limite</span></div>{texte}</div>', unsafe_allow_html=True)
 
 
-def note_bas(texte: str = "") -> None:
-    """Note grise de bas de page. Règle d'honnêteté : signale les fichiers d'essai et ce qu'ils remplacent ;
+def note_bas(texte: str = "", essai: bool = True) -> None:
+    """Note grise de bas de page. Règle d'honnêteté : signale les fichiers d'essai et ce qu'ils remplacent
+    (sauf essai=False : page qui lit les vrais résultats de data/interim/, le message serait faux) ;
     une colonne non conforme au contrat est signalée au lieu d'afficher des chiffres faux."""
     from contrats import CONTRATS
     lots = resultats().values()
     essais = [f"{CONTRATS[l.nom]['produit_par']}" for l in lots if l.essai and l.nom != "table_troncons"]
     morceaux = [texte] if texte else []
-    if essais:
+    if essai and essais:
         morceaux.append(f"<b>Données d'essai</b> : vrais agrégats d'un seul boîtier (M1-B2-TM1) ; les résultats de "
                         f"{' et de '.join(essais)} remplaceront les remplaçants simples.")
     problemes = [p for l in lots for p in l.problemes]
