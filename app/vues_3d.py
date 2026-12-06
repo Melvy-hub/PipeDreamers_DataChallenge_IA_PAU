@@ -39,9 +39,14 @@ def fr(x: float, d: int = 2) -> str:
 
 
 @st.cache_data(show_spinner=False)
+def _lire(chemin: str, date_modif: float) -> dict:
+    """Lecture mise en cache ; date_modif fait partie de la clé : fichier changé = relu (sinon l'ancien reste servi)."""
+    return json.loads(Path(chemin).read_text(encoding="utf-8"))
+
+
 def charger() -> dict | None:
     """Chiffres des vues 3D ; None si le fichier n'a pas encore été préparé (la page le dit, sans planter)."""
-    return json.loads(DONNEES.read_text(encoding="utf-8")) if DONNEES.exists() else None
+    return _lire(str(DONNEES), DONNEES.stat().st_mtime) if DONNEES.exists() else None
 
 
 def _entete_html() -> str:
