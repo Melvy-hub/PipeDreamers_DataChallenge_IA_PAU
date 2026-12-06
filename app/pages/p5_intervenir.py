@@ -37,8 +37,8 @@ PRIORITES = [
 
 c.entete(FICHIER, "Où agir · 5/5",
          f"Envoyer une équipe en priorité {c.plaque('PK 5 380 à 5 460', ROUGE)}",
-         "À 5,4 km du terminus ouest, sur les deux voies. Tournez autour de la ligne pour voir où le moteur vibre, "
-         "puis autour de la rame pour décider s'il faut agir.")
+         "À 5,4 km du terminus ouest, sur les deux voies. Le trajet rejoué montre où le train vibre ; "
+         "l'alerte se déclenche sur la zone.")
 
 # Une carte par priorité : barre de couleur à gauche, pastille d'icône, étiquette en police de mesure, lieu, explication
 cartes = "".join(f"""<div style="position:relative;background:{t.CARTE};border-radius:8px;padding:12px 14px 12px 22px;margin-bottom:10px;display:flex;gap:12px;align-items:center">
@@ -51,7 +51,7 @@ cartes = "".join(f"""<div style="position:relative;background:{t.CARTE};border-r
 
 vue, panneau = st.columns([2.6, 1], gap="medium")
 with vue:
-    vues_3d.ligne(allege=True)      # maquette : seulement le bloc bleu et sa légende, sans en-tête ni notes
+    vues_3d.trajet()                # maquette validée : le trajet animé (train, datalogger, alerte)
 with panneau:
     st.markdown(f"<div style=\"font-family:'{t.POLICE_TITRE}',sans-serif;font-weight:600;font-size:20px;"
                 f"margin-bottom:10px\">Priorités d'intervention</div>{cartes}", unsafe_allow_html=True)

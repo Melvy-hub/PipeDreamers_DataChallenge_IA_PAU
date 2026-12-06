@@ -303,3 +303,25 @@ def _decision(r: dict, km) -> None:
                     for i, (q, rep, c) in enumerate(etapes))
     st.markdown(f'<div style="font-weight:600;font-size:16px;margin-top:18px">Faut-il agir sur Z1 ?</div>'
                 f'<div style="display:flex;gap:10px;margin-top:8px">{cases}</div>', unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ vue 3 : le trajet animé (maquette validée)
+TRAJET_MODELE = Path(__file__).parent / "trajet_3d_modele.html"                 # dessin Three.js (code, versionné)
+TRAJET_DONNEES = Path(__file__).parent / "static" / "vues_3d" / "trajet_3d.json"  # chiffres (hors Git, confidentiels)
+
+
+def trajet(hauteur: int = 620) -> None:
+    """Trajet rejoué sur Pau : le train roule, le datalogger s'allume, l'alerte propose « Envoyer une équipe ».
+    On reprend tel quel le dessin validé (trajet_3d_modele.html) : chemins remis à ceux du serveur de l'app,
+    chiffres injectés dans la page (pas de fetch), et habillage masqué (titre, colonnes, pied), jugé surchargé
+    par Melvyn : seul le bloc 3D interactif reste, avec son alerte et sa barre de lecture."""
+    if not TRAJET_DONNEES.exists():                      # fichier absent : la page le dit, sans planter
+        st.info("Trajet 3D non préparé : lancer maquettes/maquette_trajet_3d.py.")
+        return
+    page = TRAJET_MODELE.read_text(encoding="utf-8").replace("../app/static/", "/app/static/")
+    page = page.replace('await (await fetch("apercus/trajet_3d.json")).json()',
+                        TRAJET_DONNEES.read_text(encoding="utf-8"))
+    allege = ("<style>.surtitre, h1, .chapeau, .colonne, .pied { display: none !important; }"
+              " .page { width: auto; padding: 0; } body { background: transparent; }</style></head>")
+    page = page.replace("</head>", allege, 1)
+    components.html(page, height=hauteur, scrolling=False)

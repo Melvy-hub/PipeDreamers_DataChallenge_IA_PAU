@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<!--
+ Maquette 3D du « trajet rejoué sur Pau » (Melvyn, 2026-12-06).
+ Reprend TOUT le contenu de la maquette 2D validée (maquette_trajet_anime_pau_alerte.png) sur un plateau en relief,
+ comme la ligne 3D validée : le train roule, la voie s'allume derrière lui selon la vibration mesurée, chaque zone
+ anormale est surlignée (tronçons de 20 m et leur numéro) et le reste, le datalogger (boîtier B2-TM1) s'allume et émet des ondes,
+ une alerte propose « Envoyer une équipe » (simulé). Bascule 3D / 2D comme la ligne 3D.
+ Chiffres : apercus/trajet_3d.json (maquette_trajet_3d.py). Three.js r170 local (mêmes fichiers que l'app).
+ Paramètre ?arret=Z1 : image figée sur l'alerte de Z1 (pour la capture de la maquette).
+-->
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette 3D · trajet rejoué sur Pau</title>
+<script type="importmap">{"imports": {"three": "../app/static/js/three.module.min.js",
+  "three/addons/OrbitControls.js": "../app/static/js/OrbitControls.js"}}</script>
+<style>
+@font-face { font-family: 'IBM Plex Sans'; src: url('../app/static/polices/IBMPlexSans-Bold.ttf'); font-weight: 700; }
+@font-face { font-family: 'Archivo'; src: url('../app/static/polices/Archivo-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: 'Archivo'; src: url('../app/static/polices/Archivo-SemiBold.ttf'); font-weight: 600; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('../app/static/polices/IBMPlexMono-Medium.ttf'); font-weight: 500; }
+body { margin: 0; background: #F5F6F7; color: #16233A; font-family: 'Archivo', sans-serif; }
+.page { width: 1376px; margin: 0 auto; padding: 26px 32px; }
+.surtitre { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #5E6B7D; letter-spacing: .04em; }
+h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 28px; margin: 8px 0 4px; }
+.chapeau { font-size: 15px; color: #5E6B7D; margin-bottom: 16px; }
+.grille { display: flex; gap: 20px; align-items: flex-start; }
+/* Bloc 3D : bleu de plan dans une page claire, comme la ligne 3D validée */
+#vue { position: relative; width: 960px; height: 600px; border-radius: 8px; overflow: hidden; background: #0D3A66; }
+#vue canvas { display: block; }
+.calque { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.etiq { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; color: #FFF; background: #092848; border: 1.5px solid #2A5A8A; border-radius: 5px; padding: 3px 8px; }
+.etiq.arret { background: none; border: none; color: #EEF3FA; font-size: 11px; }
+.etiq.boitier { background: #EB6834; border-color: #EB6834; font-size: 13px; font-weight: 500; }
+.panneau { position: absolute; z-index: 2; background: rgba(9,40,72,.92); border: 1px solid #2A5A8A; border-radius: 6px;
+  color: #EEF3FA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 8px 12px; }
+.bascule { left: 14px; top: 14px; padding: 4px; display: flex; gap: 4px; }
+.bascule button, .commandes button { font: 500 13px 'IBM Plex Mono', monospace; color: #EEF3FA; background: none;
+  border: 0; border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+.bascule button.actif { background: #2A5A8A; }
+.compteur { right: 14px; top: 14px; }
+.commandes { left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 6px 12px; }
+.barre { position: relative; flex: 1; height: 6px; background: #2A5A8A; border-radius: 3px; cursor: pointer; }
+.barre .fait { position: absolute; left: 0; top: 0; bottom: 0; background: #EEF3FA; border-radius: 3px; }
+.barre .repere { position: absolute; top: -13px; width: 0; height: 0; border: 6px solid transparent;
+  border-top: 8px solid #EB6834; transform: translateX(-6px); }
+/* Alerte : même contenu que la maquette 2D validée */
+.alerte { right: 14px; top: 64px; width: 400px; padding: 16px 18px; border: 2px solid #EB6834; background: #0A2746;
+  font-family: 'Archivo', sans-serif; display: none; }
+.alerte h3 { margin: 0 0 8px; font: 700 19px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; gap: 10px; }
+.alerte h3 i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #EB6834; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 16px; }
+.alerte .chiffres { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #FFD2BD; margin-bottom: 8px; }
+.alerte p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+.alerte .actions { display: flex; gap: 12px; }
+.alerte button { font: 600 14px 'Archivo', sans-serif; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+.alerte .envoyer { background: #EB6834; color: #FFF; border: 0; }
+.alerte .rame { background: none; color: #EEF3FA; border: 1.5px solid #EEF3FA; }
+.aide { position: absolute; right: 14px; bottom: 58px; z-index: 2; font: 12px 'IBM Plex Mono', monospace; color: #9DB8D9; }
+/* Colonne de droite : comme la maquette 2D */
+.colonne { width: 380px; display: flex; flex-direction: column; gap: 16px; }
+.carte { background: #FFF; border: 1px solid #E3E7EC; border-radius: 8px; padding: 14px 18px; }
+.carte h4 { margin: 0 0 10px; font: 600 16px 'Archivo', sans-serif; }
+.leg { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 7px 0; }
+.leg i { width: 30px; height: 6px; border-radius: 3px; display: inline-block; }
+.discret { font-size: 13px; color: #5E6B7D; line-height: 1.45; margin-top: 8px; }
+.zone { margin: 10px 0; font-size: 14px; }
+.zone b { font-family: 'IBM Plex Mono', monospace; color: #EB6834; font-weight: 500; margin-right: 10px; }
+.statut { display: inline-block; margin: 4px 0 0 34px; color: #FFF; font-weight: 600; font-size: 12.5px; border-radius: 4px;
+  padding: 2px 8px; }
+.pied { font-size: 12.5px; color: #5E6B7D; margin-top: 14px; line-height: 1.5; }
+</style></head>
+<body><div class="page">
+<div class="surtitre">LE TRAJET REJOUÉ SUR PAU · MAQUETTE 3D</div>
+<h1 id="titre"></h1>
+<div class="chapeau">Le train avance ; quand il entre dans une zone anormale, son datalogger s'allume, une alerte s'affiche
+et la zone reste marquée. L'agent peut y envoyer une équipe.</div>
+<div class="grille">
+  <div id="vue">
+    <div class="calque" id="calque"></div>
+    <div class="panneau bascule"><button id="b3d" class="actif">3D</button><button id="b2d">2D</button></div>
+    <div class="panneau compteur" id="compteur"></div>
+    <div class="panneau alerte" id="alerte"></div>
+    <div class="aide">Glisser pour tourner · cliquer la barre pour avancer</div>
+    <div class="panneau commandes"><button id="lecture">II pause</button><span>×10</span>
+      <div class="barre" id="barre"><div class="fait" id="fait"></div></div></div>
+  </div>
+  <div class="colonne">
+    <div class="carte"><h4>Comment lire</h4>
+      <div class="leg"><i style="background:#3B6690"></i>voie pas encore parcourue</div>
+      <div class="leg"><i style="background:#D5E2F2"></i>parcourue · vibration normale</div>
+      <div class="leg"><i style="background:#FFB547"></i>parcourue · à surveiller (130 à 145 %)</div>
+      <div class="leg"><i style="background:#EB6834"></i>parcourue · critique (plus de 145 %)</div>
+      <div class="discret">Épaisseur = vibration. Barre orange : tronçon de 20 m en cause, avec son numéro ; elle reste
+        allumée après le passage. Le cube orange sous la rame est le datalogger : il s'allume dans les zones.</div></div>
+    <div class="carte"><h4>Alertes du trajet</h4><div id="liste"></div>
+      <div class="discret">Exemple d'usage : l'envoi d'équipe est simulé. En vrai, la demande irait dans l'outil de
+        maintenance d'Alstom (à confirmer avec eux).</div></div>
+  </div>
+</div>
+<div class="pied">Vraies vibrations (un boîtier, une soirée), posées le long du tracé de la ligne F : position approximative,
+la trace GPS des données est probablement déplacée. Rame agrandie pour être visible. Fond : communes geo.api.gouv.fr,
+réseau Idelis (Licence Ouverte 2.0). Maquette : les statuts des zones sont un exemple d'usage.</div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/OrbitControls.js";
+
+const d = await (await fetch("apercus/trajet_3d.json")).json();
+const fige = new URLSearchParams(location.search).get("arret");          // ?arret=Z1 : capture figée
+const C = { fond: 0x0D3A66, plateau: 0x1D4C7C, flanc: 0x0A2E52, commune: 0x2A5A8A, pau: 0x5B8BBB, reseau: 0x2F6195,
+  eteint: 0x3B6690, normal: 0xD5E2F2, ambre: 0xFFB547, vif: 0xEB6834 };
+const STATUT = { "alerte en cours": "#EB6834", "équipe demandée": "#4E8FD6", "signalée · à traiter": "#FFB547" };
+const fr = (x, n = 2) => x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n });
+const km = m => `km ${fr(m / 1000)}`;
+const U = 10;                                                   // 1 km = 10 unités de scène
+const P = (x, y, h = 0) => new THREE.Vector3(x * U, h, -y * U);   // nord = -z
+const T = d.trace, N = T.x.length;
+const z1 = d.zones.find(z => z.nom === "Z1");
+document.getElementById("titre").textContent = `Pendant le trajet, le moteur vibre fort à ${d.zones.length} endroits ; ` +
+  `le plus sollicité est Z1, au ${km(z1.debut_m)}`;
+
+// ---- Scène, caméra (depuis l'ouest : le trajet nord → sud se lit de gauche à droite), contrôles
+const vue = document.getElementById("vue"), calque = document.getElementById("calque");
+const L = vue.clientWidth, H = vue.clientHeight;
+const rendu = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rendu.setPixelRatio(Math.min(devicePixelRatio, 2)); rendu.setSize(L, H); rendu.setClearColor(C.fond);
+vue.prepend(rendu.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(C.fond);   // fond bleu même si le canevas est transparent
+const camera = new THREE.PerspectiveCamera(32, L / H, 0.1, 500);
+const cible = new THREE.Vector3(0, 0, 2);
+const vue3d = new THREE.Vector3(-46, 36, 10), vue2d = new THREE.Vector3(cible.x, 92, cible.z + 0.01);   // juste au sud de la cible : nord en haut
+camera.position.copy(vue3d);
+const controles = new OrbitControls(camera, rendu.domElement);
+controles.target.copy(cible); controles.enableDamping = true; controles.enableZoom = false;
+controles.maxPolarAngle = Math.PI * 0.45;
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const soleil = new THREE.DirectionalLight(0xffffff, 1.1); soleil.position.set(-20, 40, 15); scene.add(soleil);
+
+// ---- Plateau avec flanc, communes, Pau plus claire, réseau Idelis discret
+const [x0, x1] = d.plateau.x, [y0, y1] = d.plateau.y;
+const larg = (x1 - x0) * U, prof = (y1 - y0) * U, centre = P((x0 + x1) / 2, (y0 + y1) / 2);
+const flanc = new THREE.Mesh(new THREE.BoxGeometry(larg, 0.9, prof), new THREE.MeshLambertMaterial({ color: C.flanc }));
+flanc.position.set(centre.x, -0.47, centre.z); scene.add(flanc);
+const dessus = new THREE.Mesh(new THREE.PlaneGeometry(larg, prof), new THREE.MeshLambertMaterial({ color: C.plateau }));
+dessus.rotation.x = -Math.PI / 2; dessus.position.set(centre.x, 0, centre.z); scene.add(dessus);
+function lignes(liste, couleur, opacite, h) {
+  for (const m of liste) {
+    const geo = new THREE.BufferGeometry().setFromPoints(m.map(([x, y]) => P(x, y, h)));
+    scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: couleur, transparent: true, opacity: opacite })));
+  }
+}
+lignes(d.communes, C.commune, 0.9, 0.01); lignes(d.reseau, C.reseau, 0.8, 0.015); lignes(d.pau, C.pau, 1, 0.02);
+
+// ---- Voie : un segment par pas du tracé ; éteint devant le train, couleur du niveau derrière ; épaisseur = vibration
+const emax = Math.max(...T.exces);
+const couleurNiveau = n => n === "critique" ? C.vif : n === "surveiller" ? C.ambre : C.normal;
+const pts = T.x.map((x, i) => P(x, T.y[i], 0.07));
+const segments = [];
+for (let i = 0; i < N - 1; i++) {
+  const v = Math.min(Math.max((T.exces[i] - 1) / (emax - 1), 0), 1);
+  const long = pts[i].distanceTo(pts[i + 1]);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.22 + 0.75 * v, 0.1, long + 0.05),
+    new THREE.MeshLambertMaterial({ color: C.eteint }));
+  m.position.copy(pts[i]).lerp(pts[i + 1], 0.5); m.lookAt(pts[i + 1]);
+  scene.add(m); segments.push(m);
+}
+// Halo lumineux sous les portions à surveiller ou critiques (allumé au passage), comme la ligne 3D validée
+const toile = document.createElement("canvas"); toile.width = toile.height = 64;
+const c2 = toile.getContext("2d"), dg = c2.createRadialGradient(32, 32, 0, 32, 32, 32);
+dg.addColorStop(0, "rgba(255,255,255,1)"); dg.addColorStop(1, "rgba(255,255,255,0)"); c2.fillStyle = dg; c2.fillRect(0, 0, 64, 64);
+const tex = new THREE.CanvasTexture(toile);
+const halo = (couleur, taille) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: couleur, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.set(taille, taille, 1); return s;
+};
+const halos = [];
+T.niveau.forEach((n, i) => {
+  if (n === "normal") return;
+  const s = halo(couleurNiveau(n), n === "critique" ? 2.4 : 1.6); s.position.copy(pts[i]); s.visible = false;
+  scene.add(s); halos.push([i, s]);
+});
+
+// ---- Arrêts aux deux bouts
+const etiquettes = [];
+function etiquette(texte, classe, position) {
+  const el = document.createElement("div"); el.className = "etiq " + classe; el.innerHTML = texte; calque.appendChild(el);
+  const e = { el, position }; etiquettes.push(e); return e;
+}
+[[0, d.arrets_m[0]], [N - 1, d.arrets_m[1]]].forEach(([i, m]) => {
+  const q = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 24), new THREE.MeshLambertMaterial({ color: 0xEEF3FA }));
+  q.position.copy(pts[i]); scene.add(q);
+  etiquette(`arrêt · ${km(m)}`, "arret", pts[i].clone().add(new THREE.Vector3(0, 0.9, 0)));
+});
+
+// ---- Zones : on SURLIGNE les tronçons de 20 m en cause sur la voie (barre orange épaisse) avec le numéro du pire.
+// Remplace les colonnes 3D, jugées trop chargées par les collègues de Melvyn (2026-12-06). Halo au sol gardé.
+const etat = {};
+for (const z of d.zones) {
+  const groupe = new THREE.Group(); groupe.visible = false; scene.add(groupe);
+  for (const tr of z.troncons) {                                  // une barre par tronçon, posée sur ses 20 m
+    const a = pts[tr.j0], b = tr.j1 > tr.j0 ? pts[tr.j1] : pts[Math.min(tr.j0 + 1, N - 1)];
+    const long = Math.max(a.distanceTo(b), 0.2);                  // 20 m = 0,2 unité : au moins cette longueur
+    const barre = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, long),
+      new THREE.MeshLambertMaterial({ color: C.vif, emissive: new THREE.Color(C.vif), emissiveIntensity: 0.5 }));
+    barre.position.copy(a).lerp(b, 0.5); barre.position.y = 0.16; barre.lookAt(b.x, 0.16, b.z);
+    groupe.add(barre);
+  }
+  const pire = z.troncons.find(t => t.n === z.pire), base = pts[Math.round((pire.j0 + pire.j1) / 2)].clone();
+  const sol = halo(C.vif, 5); sol.position.copy(base); sol.visible = false; scene.add(sol);
+  // Petite tige + étiquette « Zn · tronçon N » (le statut s'ajoute après le passage)
+  const tige = new THREE.Line(new THREE.BufferGeometry().setFromPoints([base.clone().setY(0.3), base.clone().setY(3.4)]),
+    new THREE.LineBasicMaterial({ color: 0xEEF3FA })); groupe.add(tige);
+  const tag = etiquette("", "", base.clone().setY(3.5));   // haut : ne touche pas l'arrêt tag.el.style.display = "none";
+  etat[z.nom] = { z, groupe, sol, tag, atteinte: false, statut: null, t: 0 };
+}
+const nomTroncons = z => z.troncons.length > 1
+  ? `tronçons ${z.troncons.map(t => t.n).join(", ")} · le pire : n° ${z.pire}` : `tronçon n° ${z.pire}`;
+
+// ---- Le train : 3 voitures agrandies qui suivent la voie ; datalogger (cube orange) sous la dernière, ondes au sol
+const s = [0]; for (let i = 1; i < N; i++) s.push(s[i - 1] + pts[i].distanceTo(pts[i - 1]));
+function sur(abs) {                                               // position et point suivant à l'abscisse abs
+  abs = Math.min(Math.max(abs, 0), s[N - 1] - 0.01);
+  let i = 1; while (s[i] < abs) i++;
+  const f = (abs - s[i - 1]) / (s[i] - s[i - 1]);
+  return [pts[i - 1].clone().lerp(pts[i], f), pts[i].clone()];
+}
+const voitures = [];
+for (let k = 0; k < 3; k++) {
+  const g = new THREE.Group();
+  const caisse = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 2.2), new THREE.MeshLambertMaterial({ color: 0xFFFFFF }));
+  caisse.position.y = 0.55; g.add(caisse);
+  const vitres = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.22, 1.8), new THREE.MeshLambertMaterial({ color: 0x1B2A44 }));
+  vitres.position.y = 0.68; g.add(vitres);
+  const livree = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.08, 2.21), new THREE.MeshLambertMaterial({ color: 0x2F6FB0 }));
+  livree.position.y = 0.3; g.add(livree);
+  scene.add(g); voitures.push(g);
+}
+const boitier = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.42),
+  new THREE.MeshLambertMaterial({ color: C.ambre, emissive: new THREE.Color(C.vif), emissiveIntensity: 0 }));
+boitier.position.set(0.55, 0.22, 0.5); voitures[2].add(boitier);          // côté de la voiture : visible de la caméra
+const ondes = [0, 1, 2].map(() => {
+  const o = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48), new THREE.MeshBasicMaterial({ color: C.vif,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  o.rotation.x = -Math.PI / 2; o.visible = false; scene.add(o); return o;
+});
+const etiqBoitier = etiquette("", "boitier", new THREE.Vector3()); etiqBoitier.el.style.display = "none";
+
+// ---- Commandes, alerte, liste des alertes
+const barre = document.getElementById("barre");
+for (const z of d.zones) {
+  const r = document.createElement("div"); r.className = "repere"; r.style.left = (100 * z.j0 / (N - 1)) + "%"; barre.appendChild(r);
+}
+let idx = 0, enPause = false, alerteDe = null, minuterie = null;
+const vitesse = 11;                                               // pas du tracé par seconde (≈ 36 s le trajet)
+const boutonLecture = document.getElementById("lecture");
+boutonLecture.onclick = () => { if (!alerteDe) { enPause = !enPause; majLecture(); } };
+barre.onclick = ev => { const r = barre.getBoundingClientRect(); idx = (ev.clientX - r.left) / r.width * (N - 1); };
+const majLecture = () => boutonLecture.textContent = alerteDe ? "II en pause sur l'alerte" : enPause ? "▶ lecture" : "II pause";
+function liste() {
+  document.getElementById("liste").innerHTML = d.zones.map(z => {
+    const e = etat[z.nom];
+    const st = e.statut ? `<span class="statut" style="background:${STATUT[e.statut]}">${e.statut}</span>`
+                        : `<span class="statut" style="background:#B5C0CE">pas encore passée</span>`;
+    const pire = z.troncons.find(t => t.n === z.pire);           // km du tronçon lui-même, pas du début de zone
+    return `<div class="zone"><b>${z.nom}</b>tronçon ${z.pire} · ${km(pire.debut_m)} · ${Math.round(z.exces * 100)} %<br>${st}</div>`;
+  }).join("");
+  for (const e of Object.values(etat)) {
+    if (!e.statut || e.statut === "alerte en cours") { e.tag.el.style.display = "none"; continue; }
+    e.tag.el.style.display = ""; e.tag.el.style.borderColor = STATUT[e.statut];
+    e.tag.el.textContent = e.statut === "alerte en cours" ? `${e.z.nom} · tronçon ${e.z.pire}`
+                                                          : `${e.z.nom} · tronçon ${e.z.pire} · ${e.statut}`;
+  }
+}
+const alerte = document.getElementById("alerte");
+function ouvrirAlerte(nom) {
+  const { z } = etat[nom]; alerteDe = nom; etat[nom].statut = "alerte en cours";
+  const repet = nom === "Z1"
+    ? `${d.z1.forts} passages sur ${d.z1.total} au-dessus de ${Math.round(d.z1.seuil_fort * 100)} % : ça se répète, ce n'est pas un choc isolé.`
+    : "Répétition : à vérifier dans la vue de la rame.";
+  alerte.innerHTML = `<h3><i>!</i>Vibration anormale · ${nom}</h3>
+    <div class="chiffres">${nomTroncons(z)}<br>${km(z.debut_m)} → ${fr(z.fin_m / 1000)} · ${Math.round(z.exces * 100)} % de la normale</div>
+    <p>${repet}</p><div class="actions"><button class="envoyer">Envoyer une équipe</button>
+    <button class="rame">Voir la rame</button></div>`;
+  alerte.style.display = "block";
+  alerte.querySelector(".envoyer").onclick = () => fermerAlerte("équipe demandée");
+  alerte.querySelector(".rame").onclick = () => alert("Dans l'app : ouvre la vue 3D de la rame sur cette zone.");
+  if (!fige) minuterie = setTimeout(() => fermerAlerte("signalée · à traiter"), 7000);   // sans action : reste à traiter
+  liste(); majLecture();
+}
+function fermerAlerte(statut) {
+  clearTimeout(minuterie); etat[alerteDe].statut = statut; alerteDe = null;
+  alerte.style.display = "none"; liste(); majLecture();
+}
+function reinitialiser() {
+  idx = 0; for (const e of Object.values(etat)) { e.atteinte = false; e.statut = null; e.groupe.visible = false; e.sol.visible = false; }
+  liste();
+}
+
+// ---- Bascule 3D / 2D (glissement de caméra, comme la ligne 3D validée)
+let versCamera = null;
+const b3d = document.getElementById("b3d"), b2d = document.getElementById("b2d");
+b3d.onclick = () => { versCamera = vue3d; b3d.classList.add("actif"); b2d.classList.remove("actif"); };
+b2d.onclick = () => { versCamera = vue2d; b2d.classList.add("actif"); b3d.classList.remove("actif"); };
+
+// ---- Capture figée : le train entre dans Z1 ; Z3 signalée, Z2 équipe demandée (exemple d'usage)
+if (fige) {
+  idx = etat[fige].z.j0 + 1;
+  for (const e of Object.values(etat)) if (e.z.j0 < idx) { e.atteinte = true; e.statut = "signalée · à traiter";
+    e.groupe.visible = true; e.sol.visible = true; }
+  if (etat.Z2) etat.Z2.statut = "équipe demandée";
+  etat[fige].atteinte = true; etat[fige].groupe.visible = true; etat[fige].sol.visible = true;
+  ouvrirAlerte(fige);
+}
+liste(); majLecture();
+
+// ---- Boucle d'animation
+const horloge = new THREE.Clock();
+let dernier = -1;
+(function boucle() {
+  requestAnimationFrame(boucle);
+  const dt = Math.min(horloge.getDelta(), 0.05), t = horloge.elapsedTime;
+  if (!enPause && !alerteDe && !fige) {
+    idx += vitesse * dt;
+    if (idx >= N - 1) { idx = N - 1; enPause = true; majLecture(); setTimeout(() => { reinitialiser(); enPause = false; majLecture(); }, 4000); }
+  }
+  const i = Math.floor(idx);
+  if (i !== dernier) {                                            // couleurs de la voie : seulement quand on avance
+    segments.forEach((m, k) => m.material.color.setHex(k < i ? couleurNiveau(T.niveau[k]) : C.eteint));
+    halos.forEach(([k, sp]) => sp.visible = k < i);
+    dernier = i;
+  }
+  for (const e of Object.values(etat)) {                         // entrée dans une zone : alerte une seule fois
+    if (!e.atteinte && i >= e.z.j0 && i <= e.z.j1 + 2) {
+      e.atteinte = true; e.groupe.visible = true; e.sol.visible = true; e.t = t; ouvrirAlerte(e.z.nom);
+    }
+    const actuelle = alerteDe === e.z.nom;
+    e.sol.scale.setScalar(actuelle ? 9 + 2 * Math.sin(t * 5) : 4.5);                           // « grosse rougeur »
+    e.sol.material.opacity = actuelle ? 0.95 : 0.55;
+  }
+  // Train : tête à l'abscisse courante, voitures derrière
+  const abs = s[Math.min(i, N - 1)] + (idx - i) * (s[Math.min(i + 1, N - 1)] - s[Math.min(i, N - 1)]);
+  voitures.forEach((v, k) => { const [p, q] = sur(abs - 1.2 - k * 2.35); v.position.copy(p); v.lookAt(q.x, p.y, q.z); });
+  // Datalogger : s'allume et émet des ondes dès que la vibration dépasse 130 % là où il passe
+  const e = T.exces[Math.min(i, N - 1)], choc = e >= 1.30 || alerteDe;
+  boitier.material.emissiveIntensity = choc ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
+  const pb = boitier.getWorldPosition(new THREE.Vector3());
+  ondes.forEach((o, k) => {
+    o.visible = !!choc; const f = ((t * 0.9 + k / 3) % 1);
+    o.position.set(pb.x, 0.12, pb.z); o.scale.setScalar(1 + 5 * f); o.material.opacity = 0.8 * (1 - f);
+  });
+  etiqBoitier.el.style.display = choc ? "" : "none";
+  etiqBoitier.position.copy(pb).add(new THREE.Vector3(0, 1.6, 0));
+  etiqBoitier.el.textContent = alerteDe
+    ? `datalogger B2-TM1 · ×${fr(etat[alerteDe].z.exces, 1)} · ${alerteDe} · tronçon ${etat[alerteDe].z.pire}`
+    : `datalogger B2-TM1 · vibration ×${fr(e, 1)}`;
+  // Compteur et barre
+  document.getElementById("compteur").textContent = `${km(T.km[Math.min(i, N - 1)])}  ·  vibration ${Math.round(e * 100)} % de la normale`;
+  document.getElementById("fait").style.width = (100 * idx / (N - 1)) + "%";
+  if (versCamera) { camera.position.lerp(versCamera, 0.08); if (camera.position.distanceTo(versCamera) < 0.1) versCamera = null; }
+  controles.update();
+  rendu.render(scene, camera);
+  for (const et of etiquettes) {                                  // étiquettes HTML posées sur leur point 3D
+    const v = et.position.clone().project(camera);
+    et.el.style.left = ((v.x + 1) / 2 * L) + "px"; et.el.style.top = ((1 - v.y) / 2 * H) + "px";
+  }
+})();
+</script></body></html>
