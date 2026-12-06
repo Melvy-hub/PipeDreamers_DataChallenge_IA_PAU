@@ -327,9 +327,9 @@ liste(); majLecture();
 const horloge = new THREE.Clock();
 let dernier = -1;
 // ======================================================================================================================
-// LIGNES 6 ET 14 : SIMULATION (démonstration produit). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
+// LIGNES 6, 14 ET 8 : SIMULATION (démonstration produit). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
 // ----------------------------------------------------------------------------------------------------------------------
-// Seule la ligne F est mesurée (jeu Alstom : un train, une ligne, 3 dataloggers, une soirée). Pour les lignes 6 et 14 :
+// Seule la ligne F est mesurée (jeu Alstom : un train, une ligne, 3 dataloggers, une soirée). Pour les lignes 6, 14 et 8 :
 //   - le TRACÉ est réel (GTFS Idelis, données ouvertes), décalé de quelques dizaines de mètres là où deux lignes
 //     partagent la même rue, pour que les rames ne se traversent pas ;
 //   - le MOUVEMENT des rames est simulé (aller-retour à vitesse constante, pas d'horaire réel) ;
@@ -410,6 +410,23 @@ function ouvrirAlerteSim(m) {                                   // SIMULATION (P
   if (!fige) minuterie = setTimeout(fermer, 7000);
   majLecture();
 }
+// ---- Pas de collision possible : chaque ligne simulée ne roule que sur la plus longue portion de son tracé qui reste
+// à au moins 100 m de toutes les autres lignes (portion_libre, dans app/preparation/preparer_lignes_simulees.py).
+// Une logique d'attente aux carrefours a été essayée puis retirée : la ligne F, qui rejoue les mesures, ne s'arrête
+// jamais, et les rames simulées passaient leur temps à attendre.
+function segmentsVoitures(groupes) {                              // chaque voiture = un segment (sert aux tests)
+  return groupes.map(v => {
+    const c = v.getWorldPosition(new THREE.Vector3()), axe = new THREE.Vector3(0, 0, 1).applyQuaternion(v.quaternion);
+    return [c.clone().addScaledVector(axe, -1.05), c.clone().addScaledVector(axe, 1.05)];
+  });
+}
+function distSegment(p, [a, b]) {                                 // distance au sol (x, z) d'un point à un segment
+  const ab = new THREE.Vector2(b.x - a.x, b.z - a.z), ap = new THREE.Vector2(p.x - a.x, p.z - a.z);
+  const f = Math.min(Math.max(ap.dot(ab) / Math.max(ab.lengthSq(), 1e-9), 0), 1);
+  return Math.hypot(ap.x - f * ab.x, ap.y - f * ab.y);
+}
+// Accès en lecture pour les tests automatiques (mesure des collisions) ; ne change rien à l'affichage
+window.__trajet = { sims, voitures, segmentsVoitures, distSegment };
 function majSim(dt, t) {
   const arret = enPause || alerteDe || alerteSim || fige;
   for (const m of sims) {

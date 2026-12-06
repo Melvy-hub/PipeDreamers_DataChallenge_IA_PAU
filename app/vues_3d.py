@@ -188,7 +188,7 @@ def rame(hauteur: int = 500) -> None:
         st.info("Vue 3D : lancer d'abord app/preparation/preparer_vues_3d.py.")
         return
     rames = dict(d["rames"])
-    # SIMULATION (POC) : rames des lignes 6 et 14, préparées par app/preparation/preparer_lignes_simulees.py ; aucune
+    # SIMULATION (POC) : rames des lignes 6, 14 et 8, préparées par app/preparation/preparer_lignes_simulees.py ; aucune
     # mesure n'existe pour ces lignes. Seules Z1, Z2, Z3 (ligne F) viennent des données Alstom.
     if TRAJET_DONNEES.exists():
         for l in json.loads(TRAJET_DONNEES.read_text(encoding="utf-8")).get("lignes_sim", []):

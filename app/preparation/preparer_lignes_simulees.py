@@ -1,4 +1,4 @@
-"""SIMULATION : lignes 6 et 14 du trajet 3D (page 5). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
+"""SIMULATION : lignes 6, 14 et 8 du trajet 3D (page 5). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
 
 Seule la ligne F est mesurée (jeu Alstom). Ici : tracé réel (Idelis), mais mouvement, vibrations, réactions du
 datalogger et alertes SIMULÉS (profil_demo), pour montrer le produit déployé sur un réseau. Le caractère simulé est
@@ -27,10 +27,11 @@ from maquette_trajet_anime_pau import preparer                 # noqa: E402
 
 FICHIER = RACINE / "app" / "static" / "vues_3d" / "trajet_3d.json"
 KM_PAR_DEGRE = 111.32                                          # identique à maquette_trajet_3d.py
-NB_LIGNES = 2                                                  # « une ou deux » lignes en plus (Melvyn)
+NB_LIGNES = 3                                                  # 3 lignes en plus de F (Melvyn : une de plus, sans surcharger)
 PAS_KM = 0.02                                                  # un point tous les 20 m, comme les tronçons
 ECART_KM = 0.09                                                # décalage d'une ligne qui longe une autre (≈ 1 rame)
 PROCHE_KM = 0.12                                               # en deçà, deux tracés sont « dans la même rue »
+LIBRE_KM = 0.20                                                # écart minimal entre deux voies : une voiture dessinée fait ≈ 190 m à l'échelle de la carte
 SEUIL_SURVEILLER, SEUIL_CRITIQUE = 1.30, 1.45                  # mêmes seuils que la ligne F (app/ligne.py)
 
 
@@ -59,19 +60,45 @@ def reechantillonner(pts, pas):
 
 
 def decaler(pts, autres, cote):
-    """Décale le tracé sur le côté là où il passe à moins de PROCHE_KM d'une ligne déjà posée.
+    """Décale le tracé sur le côté là où il passe trop près d'une ligne déjà posée (voies parallèles).
 
     Sans cela, deux lignes qui empruntent la même rue se superposent et leurs rames se traversent (remarque des
-    collègues de Melvyn). Le poids du décalage varie en douceur (moyenne glissante) pour éviter les marches.
+    collègues de Melvyn). Pour chaque point, on essaie les décalages 0, ±1 et ±2 « voies » (ECART_KM), côté préféré
+    d'abord, et on garde le premier qui laisse au moins LIBRE_KM avec toutes les lignes déjà posées (sinon celui qui
+    éloigne le plus). Le décalage est ensuite lissé (moyenne glissante) pour éviter les marches.
     """
     tout = np.vstack(autres)
-    dist = np.array([np.hypot(*(tout - p).T).min() for p in pts])
-    poids = np.clip((PROCHE_KM - dist) / 0.04, 0, 1)
-    poids = np.convolve(poids, np.ones(9) / 9, mode="same")
     direction = np.gradient(pts, axis=0)
     normale = np.c_[-direction[:, 1], direction[:, 0]]
     normale /= np.maximum(np.hypot(*normale.T), 1e-9)[:, None]
-    return pts + cote * ECART_KM * poids[:, None] * normale
+    essais = [0, cote, -cote, 2 * cote, -2 * cote]
+    choix = []
+    for p, nrm in zip(pts, normale):
+        dist = [np.hypot(*(tout - (p + e * ECART_KM * nrm)).T).min() for e in essais]
+        bon = next((e for e, dd in zip(essais, dist) if dd >= LIBRE_KM), essais[int(np.argmax(dist))])
+        choix.append(bon)
+    decal = np.convolve(np.array(choix, float), np.ones(7) / 7, mode="same")
+    return pts + ECART_KM * decal[:, None] * normale
+
+
+def portion_libre(pts, autres):
+    """Plus longue portion du tracé qui reste à au moins LIBRE_KM de toutes les lignes déjà posées.
+
+    Les rames de démonstration font l'aller-retour sur cette portion seulement : elles ne croisent jamais une autre
+    ligne, donc aucune collision n'est possible, quel que soit le moment (une logique d'attente aux carrefours ne
+    suffisait pas : la ligne F, qui rejoue les mesures, ne s'arrête jamais).
+    """
+    tout = np.vstack(autres)
+    libre = np.array([np.hypot(*(tout - p).T).min() >= LIBRE_KM for p in pts])
+    meilleur, debut = (0, 0), None
+    for i, ok in enumerate(np.r_[libre, False]):
+        if ok and debut is None:
+            debut = i
+        elif not ok and debut is not None:
+            if i - debut > meilleur[1] - meilleur[0]:
+                meilleur = (debut, i)
+            debut = None
+    return pts[meilleur[0]:meilleur[1]]
 
 
 def profil_demo(n, graine):
@@ -132,7 +159,11 @@ def main():
     # Pas de ligne rouge ou orange : ces couleurs sont réservées aux alertes de la vue (critique, à surveiller)
     def chaude(h):
         r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
-        return r > 180 and g < 140 and b < 120
+        # rouge ou orange (alertes) ; jaune (se confond avec l'ambre « à surveiller » de la ligne F) ; trop sombre
+        # (invisible sur le fond bleu nuit de la carte : luminance relative sous 0,4, sauf le violet de la ligne 14
+        # déjà validé par Melvyn, assez saturé pour se voir)
+        sombre = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.4 and not (b > 100 and r > 100)
+        return (r > 180 and g < 140 and b < 120) or (r > 200 and g > 150 and b < 100) or sombre
     candidates = [c for c in candidates if len(c["couleur"]) == 7 and not chaude(c["couleur"])]
     lignes = sorted(candidates, key=lambda c: c["km"], reverse=True)[:NB_LIGNES]
     trace_f = np.c_[donnees["trace"]["x"], donnees["trace"]["y"]]
@@ -140,6 +171,7 @@ def main():
     for k, c in enumerate(lignes):
         pts = reechantillonner(np.array(c["pts"]), PAS_KM)
         pts = decaler(pts, deja, cote=1 if k % 2 == 0 else -1)
+        pts = portion_libre(pts, deja)                          # aucune rencontre possible avec une autre rame
         deja.append(pts)
         c["pts"] = [[round(float(x), 4), round(float(y), 4)] for x, y in pts]
         c.update(profil_demo(len(pts), graine=k))
