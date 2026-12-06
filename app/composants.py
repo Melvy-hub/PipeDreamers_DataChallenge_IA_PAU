@@ -82,7 +82,7 @@ def appliquer_style() -> None:
 .fa {{ font-family: 'Font Awesome' !important; font-weight: 900; font-style: normal; }}
 /* Tailles de la version FINALE d'IDFM (décision C1, registre T1-T2) : contenu 960 px, grand titre 30 px, texte de
    lecture 14 px minimum. 1 240 px y avait été rejeté (« tout a l'air plus gros »). Jamais les pixels des PNG. */
-.block-container {{ max-width: 960px; padding-top: 2.2rem; }}
+.block-container {{ max-width: 1400px; padding-top: 2.2rem; }}
 /* Barre latérale : bleu nuit, liseré turquoise à droite, largeur des maquettes */
 [data-testid="stSidebar"] {{ background: {t.BARRE}; border-right: 8px solid {t.STAT};
   min-width: 280px !important; max-width: 280px !important; }}
