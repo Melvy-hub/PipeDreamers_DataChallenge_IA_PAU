@@ -187,7 +187,13 @@ def rame(hauteur: int = 500) -> None:
     if d is None or "rames" not in d:
         st.info("Vue 3D : lancer d'abord app/preparation/preparer_vues_3d.py.")
         return
-    rames = d["rames"]
+    rames = dict(d["rames"])
+    # SIMULATION (POC) : rames des lignes 6 et 14, préparées par app/preparation/preparer_lignes_simulees.py ; aucune
+    # mesure n'existe pour ces lignes. Seules Z1, Z2, Z3 (ligne F) viennent des données Alstom.
+    if TRAJET_DONNEES.exists():
+        for l in json.loads(TRAJET_DONNEES.read_text(encoding="utf-8")).get("lignes_sim", []):
+            if "rame" in l:
+                rames[l["rame"]["nom"]] = l["rame"]
     vert, ambre, rouge, orange, gris = VERT, "#FFB547", "#E5484D", "#EB6834", "#9DB8D9"
     page = _entete_html() + f"""
 <style>
@@ -230,6 +236,13 @@ const RAMES = {json.dumps(rames)}, HAUTEUR = {hauteur};
 const fr = (x, n) => x.toFixed(n).replace(".", ",");
 const P1 = [5380, 5460];                                    // priorité 1 (3 capteurs, deux méthodes)
 function decision(z) {{
+  if (z.sim) {{                                             // SIMULATION (POC) : ligne sans mesure, même lecture que Z1
+    return [
+      ["ANORMAL ?", "×" + fr(z.exces, 1), "la normale, à même vitesse et même régime", "{orange}", "{vert}"],
+      ["RÉPÉTÉ ?", z.forts + " sur " + z.total, "passages trop forts", "{orange}", "{vert}"],
+      ["VOIE OU MOTEUR ?", "La voie", "vue par les rames de la ligne " + z.ligne, "#FFFFFF", "{vert}"],
+      ["ACTION", "Inspecter le rail", "ligne " + z.ligne + " · km " + fr(z.debut_m / 1000, 2) + " à " + fr(z.fin_m / 1000, 2), "#FFFFFF", null]];
+  }}
   // Règle A : répété si au moins un passage sur deux est trop fort (même règle que la méthode statistique)
   const repete = z.forts / z.total >= 0.5, p1 = z.debut_m < P1[1] && z.fin_m > P1[0];
   return [
@@ -243,7 +256,7 @@ function decision(z) {{
 window.choisirZone = (nom) => {{
   const z = RAMES[nom]; if (!z) return;
   document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.z === nom));
-  document.getElementById("titre").textContent = "Au km " + fr(z.debut_m / 1000, 2) + " (" + nom + "), le moteur vibre "
+  document.getElementById("titre").textContent = "Au km " + fr(z.debut_m / 1000, 2) + " (" + (z.sim ? nom : "ligne F, " + nom) + "), le moteur vibre "
     + fr(z.exces, 1) + " fois plus que la normale, " + z.forts + " passages sur " + z.total;
   const etapes = decision(z);
   document.getElementById("cols").innerHTML = etapes.map(([q, v, d, c]) =>

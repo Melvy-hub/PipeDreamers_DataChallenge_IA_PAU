@@ -29,7 +29,7 @@ h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 28px; margin: 8px 0 4p
 .etiq { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-family: 'IBM Plex Mono', monospace;
   font-size: 12px; color: #FFF; background: #092848; border: 1.5px solid #2A5A8A; border-radius: 5px; padding: 3px 8px; }
 .etiq.arret { background: none; border: none; color: #EEF3FA; font-size: 11px; }
-.etiq.boitier { background: #EB6834; border-color: #EB6834; font-size: 13px; font-weight: 500; }
+.etiq.boitier { background: #F18700; border-color: #F18700; font-size: 13px; font-weight: 500; }
 .panneau { position: absolute; z-index: 2; background: rgba(9,40,72,.92); border: 1px solid #2A5A8A; border-radius: 6px;
   color: #EEF3FA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 8px 12px; }
 .bascule { left: 14px; top: 14px; padding: 4px; display: flex; gap: 4px; }
@@ -41,18 +41,18 @@ h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 28px; margin: 8px 0 4p
 .barre { position: relative; flex: 1; height: 6px; background: #2A5A8A; border-radius: 3px; cursor: pointer; }
 .barre .fait { position: absolute; left: 0; top: 0; bottom: 0; background: #EEF3FA; border-radius: 3px; }
 .barre .repere { position: absolute; top: -13px; width: 0; height: 0; border: 6px solid transparent;
-  border-top: 8px solid #EB6834; transform: translateX(-6px); }
+  border-top: 8px solid #F18700; transform: translateX(-6px); }
 /* Alerte : même contenu que la maquette 2D validée */
-.alerte { right: 14px; top: 64px; width: 400px; padding: 16px 18px; border: 2px solid #EB6834; background: #0A2746;
+.alerte { right: 14px; top: 64px; width: 400px; padding: 16px 18px; border: 2px solid #F18700; background: #0A2746;
   font-family: 'Archivo', sans-serif; display: none; }
 .alerte h3 { margin: 0 0 8px; font: 700 19px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; gap: 10px; }
-.alerte h3 i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #EB6834; display: inline-flex;
+.alerte h3 i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #F18700; display: inline-flex;
   align-items: center; justify-content: center; font-size: 16px; }
 .alerte .chiffres { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #FFD2BD; margin-bottom: 8px; }
 .alerte p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
 .alerte .actions { display: flex; gap: 12px; }
 .alerte button { font: 600 14px 'Archivo', sans-serif; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-.alerte .envoyer { background: #EB6834; color: #FFF; border: 0; }
+.alerte .envoyer { background: #F18700; color: #FFF; border: 0; }
 .alerte .rame { background: none; color: #EEF3FA; border: 1.5px solid #EEF3FA; }
 .aide { position: absolute; right: 14px; bottom: 58px; z-index: 2; font: 12px 'IBM Plex Mono', monospace; color: #9DB8D9; }
 /* Colonne de droite : comme la maquette 2D */
@@ -63,7 +63,7 @@ h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 28px; margin: 8px 0 4p
 .leg i { width: 30px; height: 6px; border-radius: 3px; display: inline-block; }
 .discret { font-size: 13px; color: #5E6B7D; line-height: 1.45; margin-top: 8px; }
 .zone { margin: 10px 0; font-size: 14px; }
-.zone b { font-family: 'IBM Plex Mono', monospace; color: #EB6834; font-weight: 500; margin-right: 10px; }
+.zone b { font-family: 'IBM Plex Mono', monospace; color: #F18700; font-weight: 500; margin-right: 10px; }
 .statut { display: inline-block; margin: 4px 0 0 34px; color: #FFF; font-weight: 600; font-size: 12.5px; border-radius: 4px;
   padding: 2px 8px; }
 .pied { font-size: 12.5px; color: #5E6B7D; margin-top: 14px; line-height: 1.5; }
@@ -88,7 +88,7 @@ et la zone reste marquée. L'agent peut y envoyer une équipe.</div>
       <div class="leg"><i style="background:#3B6690"></i>voie pas encore parcourue</div>
       <div class="leg"><i style="background:#D5E2F2"></i>parcourue · vibration normale</div>
       <div class="leg"><i style="background:#FFB547"></i>parcourue · à surveiller (130 à 145 %)</div>
-      <div class="leg"><i style="background:#EB6834"></i>parcourue · critique (plus de 145 %)</div>
+      <div class="leg"><i style="background:#F18700"></i>parcourue · critique (plus de 145 %)</div>
       <div class="discret">Épaisseur = vibration. Barre orange : tronçon de 20 m en cause, avec son numéro ; elle reste
         allumée après le passage. Le cube orange sous la rame est le datalogger : il s'allume dans les zones.</div></div>
     <div class="carte"><h4>Alertes du trajet</h4><div id="liste"></div>
@@ -108,8 +108,8 @@ import { OrbitControls } from "three/addons/OrbitControls.js";
 const d = await (await fetch("apercus/trajet_3d.json")).json();
 const fige = new URLSearchParams(location.search).get("arret");          // ?arret=Z1 : capture figée
 const C = { fond: 0x0D3A66, plateau: 0x1D4C7C, flanc: 0x0A2E52, commune: 0x2A5A8A, pau: 0x5B8BBB, reseau: 0x2F6195,
-  eteint: 0x3B6690, normal: 0xD5E2F2, ambre: 0xFFB547, vif: 0xEB6834 };
-const STATUT = { "alerte en cours": "#EB6834", "équipe demandée": "#4E8FD6", "signalée · à traiter": "#FFB547" };
+  eteint: 0x3B6690, normal: 0xD5E2F2, ambre: 0xFFB547, vif: 0xF18700 };   // vif = couleur officielle de la ligne F (Idelis)
+const STATUT = { "alerte en cours": "#F18700", "équipe demandée": "#4E8FD6", "signalée · à traiter": "#FFB547" };
 const fr = (x, n = 2) => x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n });
 const km = m => `km ${fr(m / 1000)}`;
 const U = 10;                                                   // 1 km = 10 unités de scène
@@ -252,11 +252,12 @@ for (const z of d.zones) {
   const r = document.createElement("div"); r.className = "repere"; r.style.left = (100 * z.j0 / (N - 1)) + "%"; barre.appendChild(r);
 }
 let idx = 0, enPause = false, alerteDe = null, minuterie = null;
+let alerteSim = null;                     // rame d'une autre ligne dont l'alerte est affichée
 const vitesse = 11;                                               // pas du tracé par seconde (≈ 36 s le trajet)
 const boutonLecture = document.getElementById("lecture");
 boutonLecture.onclick = () => { if (!alerteDe) { enPause = !enPause; majLecture(); } };
 barre.onclick = ev => { const r = barre.getBoundingClientRect(); idx = (ev.clientX - r.left) / r.width * (N - 1); };
-const majLecture = () => boutonLecture.textContent = alerteDe ? "II en pause sur l'alerte" : enPause ? "▶ lecture" : "II pause";
+const majLecture = () => boutonLecture.textContent = (alerteDe || alerteSim) ? "II en pause sur l'alerte" : enPause ? "▶ lecture" : "II pause";
 function liste() {
   document.getElementById("liste").innerHTML = d.zones.map(z => {
     const e = etat[z.nom];
@@ -275,6 +276,7 @@ function liste() {
 const alerte = document.getElementById("alerte");
 function ouvrirAlerte(nom) {
   const { z } = etat[nom]; alerteDe = nom; etat[nom].statut = "alerte en cours";
+  alerte.style.borderColor = "";                                 // ligne F : couleur d'alerte d'origine
   const repet = nom === "Z1"
     ? `${d.z1.forts} passages sur ${d.z1.total} au-dessus de ${Math.round(d.z1.seuil_fort * 100)} % : ça se répète, ce n'est pas un choc isolé.`
     : "Répétition : à vérifier dans la vue de la rame.";
@@ -324,47 +326,135 @@ liste(); majLecture();
 // ---- Boucle d'animation
 const horloge = new THREE.Clock();
 let dernier = -1;
-// ---- Autres lignes du réseau (demande de Melvyn, 2026-12-06) : tracés RÉELS Idelis (données ouvertes), circulation
-// SIMULÉE. Un véhicule par ligne fait l'aller-retour à vitesse constante ; pas de capteur, donc ni alerte ni couleur de voie.
+// ======================================================================================================================
+// LIGNES 6 ET 14 : SIMULATION (démonstration produit). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
+// ----------------------------------------------------------------------------------------------------------------------
+// Seule la ligne F est mesurée (jeu Alstom : un train, une ligne, 3 dataloggers, une soirée). Pour les lignes 6 et 14 :
+//   - le TRACÉ est réel (GTFS Idelis, données ouvertes), décalé de quelques dizaines de mètres là où deux lignes
+//     partagent la même rue, pour que les rames ne se traversent pas ;
+//   - le MOUVEMENT des rames est simulé (aller-retour à vitesse constante, pas d'horaire réel) ;
+//   - les VIBRATIONS, les réactions du datalogger et les ALERTES sont SIMULÉES : profil de démonstration généré par
+//     app/preparation/preparer_lignes_simulees.py (fonction profil_demo, graine fixe).
+// Choix de Melvyn et de ses collègues (2026-12-06) : montrer le comportement du produit déployé sur un réseau ; le
+// caractère simulé est dit à l'oral et écrit dans le README, volontairement PAS affiché dans l'application.
+// ======================================================================================================================
 const sims = [];
 for (const l of (d.lignes_sim || [])) {
-  const p = l.pts.map(([x, y]) => P(x, y, 0.05));
-  const coul = new THREE.Color(l.couleur);
-  // Tracé de la ligne dans sa couleur officielle, en tube fin posé au sol (plus visible qu'une ligne de 1 px)
-  const courbe = new THREE.CatmullRomCurve3(p);
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(courbe, p.length * 4, 0.12, 6, false),
-    new THREE.MeshLambertMaterial({ color: coul, transparent: true, opacity: 0.75 })));
-  // Rame de 3 voitures : caisse blanche, bande de la couleur de la ligne (un peu plus petites que notre train, le héros)
+  const p = l.pts.map(([x, y]) => P(x, y, 0.07));
+  const n = p.length, coul = new THREE.Color(l.couleur);
+  const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + p[i].distanceTo(p[i - 1]));
+  // Voie : un segment par pas de 20 m, dans la couleur de la ligne tant que la rame n'y est pas passée
+  const segs = [];
+  for (let i = 0; i < n - 1; i++) {
+    const v = Math.min(Math.max((l.exces[i] - 1) / 0.8, 0), 1);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2 + 0.6 * v, 0.09, p[i].distanceTo(p[i + 1]) + 0.05),
+      new THREE.MeshLambertMaterial({ color: coul }));
+    m.position.copy(p[i]).lerp(p[i + 1], 0.5); m.lookAt(p[i + 1]); scene.add(m); segs.push(m);
+  }
+  // Rame de 3 voitures, bande de la couleur de la ligne, datalogger orange sur la dernière (comme notre train)
   const voit = [];
   for (let k = 0; k < 3; k++) {
     const v = new THREE.Group();
-    const caisse = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 1.8), new THREE.MeshLambertMaterial({ color: 0xFFFFFF }));
-    caisse.position.y = 0.45; v.add(caisse);
-    const bande = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 1.82), new THREE.MeshLambertMaterial({ color: coul }));
+    const caisse = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 1.9), new THREE.MeshLambertMaterial({ color: 0xFFFFFF }));
+    caisse.position.y = 0.5; v.add(caisse);
+    const bande = new THREE.Mesh(new THREE.BoxGeometry(0.77, 0.1, 1.92), new THREE.MeshLambertMaterial({ color: coul }));
     bande.position.y = 0.3; v.add(bande);
     scene.add(v); voit.push(v);
   }
-  const tag = etiquette(`ligne ${l.nom}`, "", p[0].clone().setY(1.6));
-  // Départs décalés pour que les deux véhicules ne soient pas au même endroit au même moment
-  sims.push({ courbe, voit, ecart: 2.0 / courbe.getLength(), tag, u: sims.length * 0.37, sens: 1, duree: 45 });      // un aller en 45 s : visible sans distraire
+  const boite = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.36),
+    new THREE.MeshLambertMaterial({ color: coul, emissive: coul, emissiveIntensity: 0 }));   // boîtier aux couleurs de la ligne
+  boite.position.set(0.5, 0.2, 0.45); voit[2].add(boite);
+  const ondesSim = [0, 1, 2].map(() => {                          // ondes au sol autour du boîtier (comme la ligne F)
+    const o = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48), new THREE.MeshBasicMaterial({ color: coul,
+      transparent: true, side: THREE.DoubleSide, depthWrite: false }));      // ondes dans la couleur de la ligne
+    o.rotation.x = -Math.PI / 2; o.visible = false; scene.add(o); return o;
+  });
+  const etiqSim = etiquette("", "boitier", new THREE.Vector3()); etiqSim.el.style.display = "none";
+  etiqSim.el.style.background = l.couleur; etiqSim.el.style.borderColor = l.couleur;   // étiquette aux couleurs de la ligne
+  // Zone critique : halo au sol, allumé quand la rame l'a atteinte
+  const zc = p[Math.round((l.zone.j0 + l.zone.j1) / 2)];
+  const sol = halo(coul, 4.5); sol.position.copy(zc); sol.visible = false; scene.add(sol);   // halo dans la couleur de la ligne
+  const tag = etiquette(`ligne ${l.nom}`, "", p[0].clone().setY(1.7));
+  // Départs décalés : les deux rames ne partent pas du même bout au même moment
+  const debut = sims.length % 2 === 0 ? 0 : cum[n - 1] * 0.45;
+  sims.push({ l, p, n, cum, segs, voit, boite, ondesSim, etiqSim, sol, tag, abs: debut, sens: 1, depart: 0, atteinte: false, dernier: -1 });
 }
-function majSim(dt) {
+// Couleur de la voie d'une ligne simulée selon le niveau : la vibration se lit dans la couleur de SA ligne
+const niveauSim = (m, n) => n === "critique" ? m.l.couleur
+  : n === "surveiller" ? "#" + new THREE.Color(m.l.couleur).lerp(new THREE.Color(0xFFFFFF), 0.45).getHexString() : C.normal;
+const VITESSE_SIM = 2.2;                                          // unités de scène par seconde : un aller en 25 à 45 s, comme le train F
+function surSim(m, a) {                                           // point et point suivant à l'abscisse a
+  a = Math.min(Math.max(a, 0), m.cum[m.n - 1] - 0.01);
+  let i = 1; while (m.cum[i] < a) i++;
+  const f = (a - m.cum[i - 1]) / (m.cum[i] - m.cum[i - 1]);
+  return [m.p[i - 1].clone().lerp(m.p[i], f), i];
+}
+function ouvrirAlerteSim(m) {                                   // SIMULATION (POC) : alerte d'une ligne sans mesure
+  const z = m.l.zone, c = m.l.couleur; alerteSim = m;
+  alerte.innerHTML = `<h3><i style="background:${c}">!</i>Vibration anormale · ligne ${m.l.nom}</h3>
+    <div class="chiffres">km ${fr(z.debut_m / 1000, 2)} → ${fr(z.fin_m / 1000, 2)} · ${Math.round(z.exces * 100)} % de la normale</div>
+    <p>${m.l.rame.forts} passages sur ${m.l.rame.total} au-dessus de 150 % : ça se répète, ce n'est pas un choc isolé.</p>
+    <div class="actions"><button class="envoyer" style="background:${c}">Envoyer une équipe</button>
+    <button class="rame">Voir la rame</button></div>`;
+  alerte.style.borderColor = c;                                   // l'alerte prend la couleur de sa ligne
+  alerte.style.display = "block";
+  const fermer = () => { clearTimeout(minuterie); alerteSim = null; alerte.style.display = "none"; majLecture(); };
+  alerte.querySelector(".envoyer").onclick = fermer;
+  alerte.querySelector(".rame").onclick = () => {                 // zoom de CETTE ligne dans le bloc de la rame
+    try {
+      const cadre = [...window.parent.document.querySelectorAll("iframe")]
+        .find(f => f.contentWindow && typeof f.contentWindow.choisirZone === "function");
+      if (cadre) { cadre.contentWindow.choisirZone(m.l.rame.nom); cadre.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    } catch (e) { /* page hors Streamlit : rien à ouvrir */ }
+  };
+  if (!fige) minuterie = setTimeout(fermer, 7000);
+  majLecture();
+}
+function majSim(dt, t) {
+  const arret = enPause || alerteDe || alerteSim || fige;
   for (const m of sims) {
-    m.u += m.sens * dt / m.duree;                              // fraction du tracé parcourue, vitesse constante
-    if (m.u >= 1) { m.u = 1; m.sens = -1; } else if (m.u <= 0) { m.u = 0; m.sens = 1; }
-    // Chaque voiture est placée un peu en arrière de la précédente (2 unités = longueur d'une voiture + attelage),
-    // « en arrière » dépendant du sens de marche ; bornée aux extrémités du tracé
-    const borne = x => Math.min(Math.max(x, 0), 1);
-    m.voit.forEach((v, k) => {
-      const uk = borne(m.u - k * m.ecart * m.sens);
-      const p = m.courbe.getPointAt(uk), q = m.courbe.getPointAt(borne(uk + 0.002 * m.sens));
-      v.position.copy(p); v.lookAt(q.x, p.y, q.z);
+    if (!arret) {
+      m.abs += m.sens * VITESSE_SIM * dt;
+      const fin = m.cum[m.n - 1];
+      if (m.abs >= fin || m.abs <= 0) {                           // terminus : demi-tour, nouveau trajet
+        m.abs = Math.min(Math.max(m.abs, 0), fin); m.sens *= -1; m.atteinte = false; m.sol.visible = false;
+        m.depart = m.abs <= 0 ? 0 : m.n - 1; m.dernier = -1;
+      }
+    }
+    const [tete, i] = surSim(m, m.abs);
+    const j = Math.min(i - 1, m.n - 2);
+    if (j !== m.dernier) {                                        // voie colorée derrière la rame, sur ce trajet
+      const a = Math.min(m.depart, j), b = Math.max(m.depart, j);
+      m.segs.forEach((s, k) => s.material.color.set(k >= a && k <= b ? niveauSim(m, m.l.niveau[k]) : m.l.couleur));
+      m.dernier = j;
+    }
+    m.voit.forEach((v, k) => {                                    // voitures derrière la tête, dans le sens de marche
+      const [q] = surSim(m, m.abs - m.sens * k * 2.1), [r] = surSim(m, m.abs - m.sens * (k * 2.1 - 0.3));
+      v.position.copy(q); v.lookAt(r.x, q.y, r.z);
     });
-    const pos = m.voit[0].position;
-    m.tag.position.copy(pos).setY(1.6);                       // l'étiquette suit le véhicule
+    if (m.l.exces[j] >= 1.30) {                                   // au-dessus de 130 % : ondes gardées 1,5 s (lisible)
+      const nouveau = (m.vuJusque || 0) <= t;                     // le maintien précédent est fini : nouveau passage fort
+      m.vuExces = Math.max(m.l.exces[j], nouveau ? 0 : (m.vuExces || 0));   // pic de CE passage, affiché sur l'étiquette
+      m.vuJusque = t + 1.5;
+    }
+    const choc = (m.vuJusque || 0) > t || alerteSim === m;        // datalogger allumé
+    m.boite.material.emissiveIntensity = choc ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
+    const pb = m.boite.getWorldPosition(new THREE.Vector3());
+    m.ondesSim.forEach((o, k) => {
+      o.visible = !!choc; const f = ((t * 0.9 + k / 3) % 1);
+      o.position.set(pb.x, 0.12, pb.z); o.scale.setScalar(1 + 4 * f); o.material.opacity = 0.8 * (1 - f);
+    });
+    m.etiqSim.el.style.display = choc ? "" : "none";
+    m.etiqSim.position.copy(pb).add(new THREE.Vector3(0, 1.6, 0));
+    m.etiqSim.el.textContent = `datalogger ligne ${m.l.nom} · vibration ×${fr(alerteSim === m ? m.l.zone.exces : Math.max(m.l.exces[j], m.vuExces || 0), 1)}`;
+    if (!m.atteinte && j >= m.l.zone.j0 && j <= m.l.zone.j1) {   // entrée dans la zone : alerte une fois par trajet
+      m.atteinte = true; m.sol.visible = true; if (!alerteDe && !alerteSim) ouvrirAlerteSim(m);
+    }
+    m.sol.scale.setScalar(alerteSim === m ? 8 + 2 * Math.sin(t * 5) : 4);
+    m.tag.position.copy(tete).setY(1.7);
   }
 }
-if (sims.length) {                                                // légende honnête : tracé réel, circulation simulée
+if (sims.length) {                                                // légende courte (le détail se dit à l'oral)
   const leg = document.createElement("div"); leg.className = "panneau legende-sim";
   leg.style.cssText = "left:14px;bottom:74px;padding:8px 10px;font-size:12px;line-height:1.6;color:#EEF3FA";
   leg.innerHTML = `<b style="font-weight:600">ligne F · mesurée</b><br>` + (d.lignes_sim || []).map(l =>
@@ -375,8 +465,8 @@ if (sims.length) {                                                // légende ho
 (function boucle() {
   requestAnimationFrame(boucle);
   const dt = Math.min(horloge.getDelta(), 0.05), t = horloge.elapsedTime;
-  majSim(dt);
-  if (!enPause && !alerteDe && !fige) {
+  majSim(dt, t);
+  if (!enPause && !alerteDe && !alerteSim && !fige) {
     idx += vitesse * dt;
     if (idx >= N - 1) { idx = N - 1; enPause = true; majLecture(); setTimeout(() => { reinitialiser(); enPause = false; majLecture(); }, 4000); }
   }
