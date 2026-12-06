@@ -142,6 +142,22 @@ Conseil : fermer les autres notebooks avant d'en lancer un, car chaque noyau ouv
 
 ---
 
+## D'où viennent les zones Z1, Z2, Z3 de l'application
+
+Les zones **Z1, Z2 et Z3** affichées dans l'application (trajet animé et zoom sur le capteur, page « Où agir ») **ne font pas partie du jeu de données du jury** et ne sont pas un résultat des méthodes finales. Ce sont des **compléments calculés par l'équipe**, lors d'une analyse préliminaire, pour illustrer la lecture d'une alerte.
+
+| Élément | Source |
+| --- | --- |
+| Mesures | **un seul boîtier**, `M1-B2-TM1`, sur **une soirée** (fichier `Metro de Pau 2026-08-25 2 M1-B2-TM1.csv`) |
+| Agrégation | V_rms par passage et par portion de 20 m, après filtre passe-haut à 2 Hz (même méthode que le notebook d'exploration) |
+| « Excès » | vibration d'une portion divisée par la vibration médiane des portions parcourues à la **même vitesse** (tranches de 10 km/h) ; 1,0 = normal |
+| Niveaux | à surveiller : excès ≥ **1,30** (130 %) ; critique : excès ≥ **1,45** (145 %) |
+| Zone | portions critiques distantes de **moins de 60 m** regroupées ; les 3 plus fortes sont nommées Z1 (la plus forte), Z2, Z3 |
+
+Code : `app/ligne.py` (`profil`, `zones`) pour le trajet ; `maquettes/maquette_vue_3d_vibrations.py` (`calculer_portions`, `zones_critiques`) via `app/preparation/preparer_vues_3d.py` pour le zoom sur le capteur. Fichiers produits : `data/essai/*.parquet` et `app/static/vues_3d/*.json`.
+
+**À ne pas confondre avec les résultats finaux.** Les priorités d'intervention (PK 5 380 à 5 460, etc.) viennent des **3 capteurs** et des deux méthodes finales (statistique et IA). Z1 (km 5,34 à 5,44) chevauche en partie la priorité 1, mais ce n'est pas le même calcul. Les seuils 1,30 et 1,45 sont des choix de l'équipe pour l'illustration, pas des seuils du sujet.
+
 ## Limites
 
 - Une seule soirée et une seule rame : impossible de suivre l'évolution de la voie dans le temps.
