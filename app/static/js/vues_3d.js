@@ -367,17 +367,15 @@ export function vueRame(conteneur, d, hauteur) {
   // UNE étiquette (comme la référence) : la zone, son excès max et la répétition
   const pire = Math.max(...Object.entries(d.rails).filter(([n]) => +n * 20 >= d.debut_m && +n * 20 < d.fin_m).map(([, e]) => e));
   const haut = P((d.debut_m + d.fin_m) / 2, 0, 9);
-  v.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P((d.debut_m + d.fin_m) / 2, 0, 3.6), haut]),
-    new THREE.LineBasicMaterial({ color: PLAN.vif })));
-  v.etiquette(`Z1 · km ${fr(d.debut_m / 1000)} → ${fr(d.fin_m / 1000)} · ${Math.round(pire * 100)} % · ${d.forts} passages sur ${d.total}`,
-    haut, "zone grande");
-  const pointMoteur = notre.position.clone().add(new THREE.Vector3(0, -1, 5.5));   // suit la rame quand elle bouge
-  v.etiquette(`moteur TM1 · ×${fr(d.exces, 1)}`, pointMoteur, "moteur");
+  // (grande étiquette de la zone retirée : la vue zoome sur le boîtier, l'en-tête de la page donne la zone)
+  const pointMoteur = notre.position.clone().add(new THREE.Vector3(0, 0.3, 0.6));   // suit la rame quand elle bouge
+  v.etiquette(`boîtier B2-TM1, sur le moteur TM1<br><span>mesure 200 fois par seconde, sur 3 axes</span><br>ici : ×${fr(d.exces, 1)} la vibration normale · ${d.forts} passages sur ${d.total}`, pointMoteur, "info");
 
   // Caméra proche, de biais, côté DM2 (comme la maquette) : la rame remplit le cadre
   v.camera.fov = 34; v.camera.updateProjectionMatrix();
-  v.controles.target.set(4, 0, 2);
-  v.camera.position.set(30, 22, 40);                          // plus près et plus bas : la rame et ses bogies
+  const cible = notre.getWorldPosition(new THREE.Vector3());  // le moteur mesuré, au centre de la vue
+  v.controles.target.copy(cible);
+  v.camera.position.copy(cible).add(new THREE.Vector3(6, 2.6, 9));   // tout près : bogie, moteur, boîtier, rail
 
   // Clic sur un moteur : ses mesures (seul notre boîtier en a pour l'instant)
   let pointInfo = null;
@@ -408,10 +406,10 @@ export function vueRame(conteneur, d, hauteur) {
     notre.material.emissiveIntensity = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(temps * 6));   // notre moteur pulse
     // Mouvement léger (demande de Melvyn) : la rame avance et recule de ±1,5 m et se balance un peu ; purement
     // visuel, la donnée (rails, bande, flux) ne bouge pas et notre moteur reste au-dessus de la zone Z1
-    rame.position.x = 1.5 * Math.sin(temps * 0.5);
+    // (glissement avant-arrière retiré : la vue est zoomée sur le boîtier)
     rame.position.y = 0.04 * Math.sin(temps * 7);
     rame.rotation.x = 0.004 * Math.sin(temps * 5);
-    pointMoteur.copy(notre.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, -1, 5.5));
+    pointMoteur.copy(notre.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0.3, 0.6));
     v.controles.update();
     v.rendu.render(v.scene, v.camera);
     v.placerEtiquettes();

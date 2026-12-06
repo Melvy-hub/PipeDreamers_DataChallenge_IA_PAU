@@ -204,10 +204,8 @@ def rame(hauteur: int = 500) -> None:
 <div class="bloc" id="vue" style="height:{hauteur}px">
 <div class="coin" style="left:14px;top:14px"><b>LÉGENDE</b>
 <i style="background:#C9D6E6"></i>rail · vibration normale<br><i style="background:{t.SURVEILLANCE}"></i>à surveiller · 130 à 145 %<br>
-<i style="background:{t.CRITIQUE}"></i>critique · plus de 145 %<br>
-<span style="color:#FFD08A">● ● ●</span> la vibration circule : plus vite et plus dense là où elle dépasse la normale</div>
-<div class="coin" style="left:14px;bottom:14px"><b>LA LIGNE EN 2D</b>{_schema_2d(lg, r)}</div>
-<div class="aide" style="right:14px;bottom:10px">Glisser pour tourner autour de la rame · cliquer un moteur</div></div>
+<i style="background:{t.CRITIQUE}"></i>critique · plus de 145 %</div>
+<div class="aide" style="right:14px;bottom:10px">Glisser pour tourner autour du boîtier</div></div>
 <script type="module">
 import {{ vueRame }} from "./app/static/js/vues_3d.js";
 vueRame(document.getElementById("vue"), {json.dumps(r)}, {hauteur});
