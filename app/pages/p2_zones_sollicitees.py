@@ -22,6 +22,7 @@ FICHIER = "pages/p2_zones_sollicitees.py"
 INTERIM = Path(__file__).resolve().parents[2] / "data" / "interim"
 VOIE = "vers l'est"
 TRONCON_M = 20            # taille d'un tronçon (m), imposée par le sujet
+HAUTEUR = 240             # hauteur du graphique de points (px)
 SEUIL_FORT = 1.77         # seuil « passage fort » du notebook de Ruth (95e centile)
 # Couleurs de la maquette validée (le rouge de la maquette, pas l'orange du thème de l'app)
 ROUGE, ROUGE_PALE, ROUGE_BANDE, GRIS_POINT, GRIS_VOIE = "#C62828", "#E5AEAF", "#EFDDDE", "#C3CBD5", "#D5DAE0"
@@ -54,18 +55,22 @@ def graphique(points: pd.DataFrame) -> alt.LayerChart:
     x = alt.X("pk:Q", scale=alt.Scale(domain=[0, 5500]), axis=None)
     y = alt.Y("capteur:N", title=None, axis=alt.Axis(labelFont=t.POLICE_MESURE, labelFontSize=14, domain=False,
                                                     ticks=False, labelPadding=14), scale=alt.Scale(paddingInner=0.9))
-    bande = alt.Chart(pd.DataFrame({"a": [5400], "b": [5470]})).mark_rect(color=ROUGE_BANDE).encode(x="a:Q", x2="b:Q")
+    bande = alt.Chart(pd.DataFrame({"a": [5400], "b": [5470]})).mark_rect(color=ROUGE_BANDE).encode(
+        x=alt.X("a:Q", scale=alt.Scale(domain=[0, 5500]), axis=None), x2="b:Q",
+        y=alt.value(0), y2=alt.value(HAUTEUR))      # hauteur fixe : sans elle, la bande fait planter les autres couches
     voies = alt.Chart(pd.DataFrame({"capteur": sorted(points["capteur"].unique()), "a": 0, "b": 5500})).mark_rule(
         color=GRIS_VOIE, strokeWidth=5).encode(x=alt.X("a:Q", scale=alt.Scale(domain=[0, 5500]), axis=None),
                                                x2="b:Q", y=y)
-    pts = alt.Chart(points).mark_circle(opacity=1, stroke="white", strokeWidth=2).encode(
+    # Les points « normal » ne sont pas dessinés (comme la maquette) : la voie grise suffit, et des centaines de petits
+    # points cerclés de blanc cachaient la voie et déformaient les gros points.
+    pts = alt.Chart(points[points["categorie"] != "normal"]).mark_circle(opacity=1, stroke="white", strokeWidth=2).encode(
         x=x, y=y,
         size=alt.Size("categorie:N", scale=alt.Scale(domain=ordre, range=[25, 190, 420]), legend=None),
         color=alt.Color("categorie:N", scale=alt.Scale(domain=ordre, range=[GRIS_POINT, ROUGE_PALE, ROUGE]),
                         legend=None),
         tooltip=[alt.Tooltip("capteur:N", title="capteur"), alt.Tooltip("pk:Q", title="position (m)"),
                  alt.Tooltip("categorie:N", title="lecture")])
-    return (bande + voies + pts).properties(height=290).configure_view(strokeWidth=0).configure(
+    return (bande + voies + pts).properties(height=HAUTEUR).configure_view(strokeWidth=0).configure(
         background="transparent")
 
 
