@@ -17,3 +17,14 @@
 
 # Notebooks méthode IA
 !/notebook_methode_IA/*.ipynb
+
+!/notebooks/exploration_TM2/*.ipynb
+!/notebooks/exploration_TM2/README_TM2.md
+!/notebooks/exploration_TM2/figures_TM2/*.png
+
+!/notebooks/Exploration_TM2.ipynb
+
+!/notebooks/Exploration_TM2.ipynb
+!/notebooks/outputs_TM2/*.png
+
+!/notebook_methode_IA/README.md
