@@ -212,12 +212,6 @@ vueRame(document.getElementById("vue"), {json.dumps(r)}, {hauteur});
 
     # Dessous : l'essentiel seulement (retour de Melvyn : surcharge). Spectre, coupe et composition ne sont plus
     # affichés ; leurs fonctions (_spectre, _coupe, _composition) restent dans ce fichier.
-    st.markdown(f"""<div style="display:flex;gap:12px;margin-top:10px">
-<div class="tuile-3d"><b>×{fr(r["exces"], 1)}</b>vibration comparée à la normale, même vitesse</div>
-<div class="tuile-3d"><b>{r["forts"]} sur {r["total"]}</b>passages trop forts : ça se répète</div></div>
-<style>.tuile-3d {{ flex:1; background:#FFFFFF; border:1px solid {t.GRILLE}; border-radius:6px; padding:12px 14px;
-font-size:14px; line-height:1.35; }} .tuile-3d b {{ display:block; font-family:'{t.POLICE_TITRE}',sans-serif;
-font-size:24px; color:{t.CRITIQUE_TEXTE}; margin-bottom:4px; }}</style>""", unsafe_allow_html=True)
     _decision(r, km)
     st.markdown(f'<div style="font-size:13px;color:{t.TEXTE_2};margin-top:8px">Rame illustrative · un seul boîtier '
                 f'(B2-TM1), une soirée · zone de notre analyse préliminaire, qui chevauche la priorité 1 '
@@ -261,17 +255,33 @@ def _composition() -> None:
 
 
 def _decision(r: dict, km) -> None:
-    """Bandeau « Faut-il agir sur Z1 ? » en 4 étapes (maquette)."""
-    etapes = [("Anormal ?", f"oui, ×{fr(r['exces'], 1)} à régime égal", VERT),
-              ("Répété ?", f"oui, {r['forts']} passages sur {r['total']}", VERT),
-              ("Voie ou moteur ?", "en attente des 3 autres kits", "#B07A00"),
-              ("Action ?", f"rail km {km(r['debut_m'])}-{km(r['fin_m'])} ou moteur TM1", t.TEXTE_2)]
-    cases = "".join(f'<div style="flex:1;background:#FFFFFF;border:1.5px solid {c};border-radius:6px;padding:8px 12px">'
-                    f'<div style="color:{c};font-weight:600;font-size:15px">{i + 1} · {html.escape(q)}</div>'
-                    f'<div style="font-size:14px">{html.escape(rep)}</div></div>'
-                    for i, (q, rep, c) in enumerate(etapes))
-    st.markdown(f'<div style="font-weight:600;font-size:16px;margin-top:18px">Faut-il agir sur Z1 ?</div>'
-                f'<div style="display:flex;gap:10px;margin-top:8px">{cases}</div>', unsafe_allow_html=True)
+    """« Faut-il agir sur cette zone ? » : 4 étapes posées sur un rail, de gauche à droite (le train avance vers
+    l'action). Étapes 1 et 2 : zone Z1 (un boîtier) ; étape 3 : résultat final des 3 capteurs (page 2)."""
+    ORANGE, GRIS_PLAN = "#EB6834", "#9DB8D9"                 # orange vif et gris clair du bloc 3D (lisibles sur bleu)
+    etapes = [("ANORMAL ?", f"×{fr(r['exces'], 1)}", "la normale, à même vitesse", ORANGE),
+              ("RÉPÉTÉ ?", f"{r['forts']} sur {r['total']}", "passages trop forts", ORANGE),
+              ("VOIE OU MOTEUR ?", "La voie", "3 capteurs sur 3 (résultat final, page 2)", "#FFFFFF"),
+              ("ACTION", "Inspecter le rail", "PK 5 380 à 5 460 (à 5,4 km du terminus ouest)", "#FFFFFF")]
+    textes = "".join(f"""<div style="flex:1;padding-right:14px">
+<div style="font-family:'{t.POLICE_MESURE}',monospace;font-size:12px;letter-spacing:.06em;color:{GRIS_PLAN}">{html.escape(q)}</div>
+<div style="font-family:'{t.POLICE_TITRE}',sans-serif;font-weight:700;font-size:24px;color:{c};margin:4px 0 2px">{html.escape(v)}</div>
+<div style="font-size:13px;color:{GRIS_PLAN};line-height:1.35;min-height:36px">{html.escape(d)}</div></div>"""
+                     for q, v, d, c in etapes)
+    # Feux : verts (critère rempli) puis une flèche orange (l'action), posés sur le rail à l'aplomb de chaque colonne
+    feux = "".join(f'<span style="position:absolute;left:calc({k} * (100% - 20px) / 3);top:-5px;width:22px;height:22px;'
+                   f'border-radius:50%;background:{VERT};box-shadow:0 0 10px {VERT};border:3px solid {PLAN_FOND}"></span>'
+                   for k in range(3))
+    feux += (f'<span style="position:absolute;right:-6px;top:-8px;color:{ORANGE};font-size:28px;line-height:1;'
+             f'text-shadow:0 0 10px {ORANGE}">▶</span>')
+    # Rail : deux files de rails fines + traverses régulières (dégradé répété), lisible sans image
+    # Le rail s'arrête à la flèche de l'action (75 % + sa largeur) : plus de bout de voie qui dépasse
+    rail = (f'<div style="position:relative;height:14px;margin:12px 0 4px;width:calc(75% + 20px);'
+            f'background:repeating-linear-gradient(90deg,#7F9FC4 0 5px,transparent 5px 18px);">'
+            f'<div style="position:absolute;left:0;right:0;top:3px;height:2px;background:#E3EAF3"></div>'
+            f'<div style="position:absolute;left:0;right:0;bottom:3px;height:2px;background:#E3EAF3"></div>{feux}</div>')
+    st.markdown(f"""<div style="background:{PLAN_FOND};border-radius:8px;padding:18px 22px 20px;margin-top:14px">
+<div style="font-family:'{t.POLICE_TITRE}',sans-serif;font-weight:600;font-size:17px;color:#FFFFFF;margin-bottom:12px">
+Faut-il agir sur cette zone ?</div><div style="display:flex">{textes}</div>{rail}</div>""", unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ vue 3 : le trajet animé (maquette validée)
