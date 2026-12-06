@@ -24,19 +24,19 @@ import vues_3d
 FICHIER = "pages/p5_intervenir.py"
 
 # Couleurs d'état propres au panneau (maquette) : « à vérifier » ambre, « écarté » gris, distincts du rouge critique
-AMBRE, GRIS = "#D98A00", "#8A96A8"
+ROUGE, AMBRE, GRIS = "#C62828", "#D98A00", "#8A96A8"      # rouge critique de la maquette (pas l'orange du thème)
 
 # Priorités d'intervention : (couleur, icône, étiquette, lieu, explication). Textes copiés de la maquette (diapo 29).
 # Les lieux sont toujours légendés par la phrase du sous-titre (« à 5,4 km du terminus ouest »).
 PRIORITES = [
-    (t.CRITIQUE, "cle", "Priorité 1", "PK 5 380 à 5 460 · deux voies", "les 3 capteurs, chocs jusqu'à 2,95 g"),
-    (t.CRITIQUE, "cle", "Priorité 2", "PK 5 180", "IA vers l'ouest + statistique vers l'est (à confirmer)"),
+    (ROUGE, "cle", "Priorité 1", "PK 5 380 à 5 460 · deux voies", "les 3 capteurs, chocs jusqu'à 2,95 g"),
+    (ROUGE, "cle", "Priorité 2", "PK 5 180", "IA vers l'ouest + statistique vers l'est (à confirmer)"),
     (AMBRE, "oeil", "À vérifier", "PK 160 est · PK 1 080 ouest", "IA seule, capteurs B2"),
     (GRIS, "attention", "Écartés", "PK 1 200 est · PK 700 ouest", "B1 seul : effet du capteur"),
 ]
 
 c.entete(FICHIER, "Où agir · 5/5",
-         f"Envoyer une équipe en priorité {c.plaque('PK 5 380 à 5 460', t.CRITIQUE)}",
+         f"Envoyer une équipe en priorité {c.plaque('PK 5 380 à 5 460', ROUGE)}",
          "À 5,4 km du terminus ouest, sur les deux voies. Tournez autour de la ligne pour voir où le moteur vibre, "
          "puis autour de la rame pour décider s'il faut agir.")
 
