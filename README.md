@@ -2,6 +2,10 @@
 
 **Détecter les défauts de voie à partir des vibrations et des chocs mesurés sur les moteurs du métro de Pau.**
 
+> 🚇 **Application de résultats, en ligne :** https://pipe-dreamers-challenge-data-ia-pau.streamlit.app
+>
+> Code de l'application : branche `visualisation-streamlit`, dossier `app/`.
+
 Des boîtiers (DataLogger) fixés près des moteurs enregistrent l'accélération à 200 Hz et la position GPS à 10 Hz. À partir de ces mesures, ce projet cherche **où**, sur la voie, les moteurs subissent des vibrations ou des chocs anormaux, **quand** ils ont été observés, et **à quel point c'est sûr**, sans aucune étiquette de défaut.
 
 ---

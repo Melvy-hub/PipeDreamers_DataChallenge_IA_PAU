@@ -27,6 +27,8 @@ import theme as t
 
 ICI = Path(__file__).resolve().parent
 DONNEES = ICI / "static" / "vues_3d" / "vues_3d.json"
+# Version du dessin 3D (date de modification) : ajoutée à l'adresse du fichier pour contourner le cache du navigateur
+VERSION_JS = int((ICI / "static" / "js" / "vues_3d.js").stat().st_mtime)
 PLAN_FOND = "#0D3A66"
 VERT = "#2E9E6B"             # « oui » des étapes de décision (maquette)
 
@@ -117,7 +119,7 @@ h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-size: 24px; margin: 6px 
 <div class="aide" style="left:16px;bottom:12px">Glisser pour pivoter · cliquer un tronçon pour voir comment il vibre</div></div>
 {legende}{notes}
 <script type="module">
-import {{ vueLigne }} from "./app/static/js/vues_3d.js";
+import {{ vueLigne }} from "./app/static/js/vues_3d.js?v={VERSION_JS}";
 vueLigne(document.getElementById("vue"), {json.dumps(lg)}, {hauteur}, [...document.querySelectorAll(".bascule button")]);
 </script></body></html>"""
     components.html(page, height=hauteur + supplement)
@@ -203,7 +205,7 @@ def rame(hauteur: int = 500) -> None:
 <i style="background:{t.CRITIQUE}"></i>critique · plus de 145 %</div>
 <div class="aide" style="right:14px;bottom:10px">Glisser pour tourner autour du boîtier</div></div>
 <script type="module">
-import {{ vueRame }} from "./app/static/js/vues_3d.js";
+import {{ vueRame }} from "./app/static/js/vues_3d.js?v={VERSION_JS}";
 vueRame(document.getElementById("vue"), {json.dumps(r)}, {hauteur});
 </script></body></html>"""
     components.html(page, height=hauteur + 4)
