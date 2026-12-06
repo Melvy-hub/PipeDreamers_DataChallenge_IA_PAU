@@ -14,7 +14,7 @@ showSidebarNavigation = false          # le menu est la ligne de métro dessiné
 
 [server]
 headless = true
-address = "localhost"                  # visible seulement sur l'ordinateur de Melvyn (phase locale)
+# address retirée : Streamlit Cloud doit pouvoir servir l'app (phase de déploiement)
 enableStaticServing = true             # sert app/static/ (polices locales, aucune dépendance en ligne)
 
 [browser]

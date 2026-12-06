@@ -3,7 +3,6 @@ pandas
 matplotlib
 seaborn
 ipykernel
-pathlib
 scipy
 folium
 scikit-learn
