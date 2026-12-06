@@ -70,44 +70,57 @@ body {{ margin: 0; background: {t.FOND}; font-family: '{t.POLICE_TEXTE}', sans-s
 
 
 # ------------------------------------------------------------------ vue 1 : la ligne
-def ligne(hauteur: int = 470) -> None:
-    """Maquette maquette_ligne_3d_troncons, en entier, qui tourne à la souris."""
+def ligne(hauteur: int = 470, allege: bool = False) -> None:
+    """Maquette maquette_ligne_3d_troncons, qui tourne à la souris.
+
+    allege=True : seulement le bloc bleu et sa légende sur une ligne (page « Où agir », maquette validée) ;
+    allege=False : version complète avec en-tête, légende détaillée et notes (comportement d'origine).
+    """
     d = charger()
     if d is None:
         st.info("Vue 3D : lancer d'abord app/preparation/preparer_vues_3d.py.")
         return
-    lg = d["ligne"]
-    n_crit, n_surv, n_port = len(lg["critiques"]), len(lg["surveiller"]), len(lg["portions"]["x"])
+    # Choix de Melvyn (2026-12-06) : les zones Z1 à Z3 ne viennent pas du jeu de données du jury, on ne les dessine
+    # plus sur la ligne. On passe à la vue une copie SANS « critiques » : le fichier et le JavaScript restent intacts.
+    lg = {**d["ligne"], "critiques": []}
+    seuil = lg["seuil_critique"]
+    n_crit = sum(1 for e in lg["portions"]["exces"] if e >= seuil)      # portions de 20 m au-dessus du seuil critique
+    n_surv, n_port = len(lg["surveiller"]), len(lg["portions"]["x"])
+    # Légende des 3 couleurs : la même dans les deux versions (sans elle, les couleurs ne disent rien)
+    legende = (f'<div class="legende"><span><i style="background:#C9D6E6"></i>Voie · vibration normale</span>'
+               f'<span><i style="background:{t.SURVEILLANCE}"></i>À surveiller · 130 à 145 % de la normale</span>'
+               f'<span><i style="background:{t.CRITIQUE}"></i>Critique · plus de 145 % de la normale</span></div>')
+    if allege:      # page « Où agir » : ni en-tête ni notes, la page porte déjà son titre et sa propre note
+        entete, notes, supplement = "", "", 60
+    else:
+        entete = (f'<div class="haut"><div><div class="sur">OÙ ÇA VIBRE · LIGNE EN 3D</div><h2>Carte des vibrations</h2>'
+                  f'<div class="chiffres">{n_crit} portions critiques · {n_surv} à surveiller · {n_port} portions de 20 m '
+                  f'· boîtier B2-TM1</div></div></div>')
+        notes = ('<div class="note">% = vibration du moteur comparée à la normale À LA MÊME VITESSE (100 % = normal). '
+                 'Dans un tronçon critique, la hauteur de la gaine et l\'ondulation des filaments suivent ce pourcentage.</div>'
+                 '<div class="note gris">Vraies valeurs d\'un seul boîtier (B2-TM1, une soirée). Nord-sud exagéré ×2,5, voie, '
+                 'rame et tronçons hors échelle pour être visibles. Ondulations : forme illustrative, amplitude réelle. '
+                 'Pointillés : voie non mesurée.</div>')
+        supplement = 250
     page = _entete_html() + f"""
 <style>
 .haut {{ display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px; }}
 .sur {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 13px; color: {t.TEXTE_2}; letter-spacing: .04em; }}
 h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-size: 24px; margin: 6px 0 2px; }}
 .chiffres {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 13px; color: {t.TEXTE_2}; }}
-.bascule button {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 14px; width: 48px; height: 38px;
-  border: 1px solid {t.GRILLE}; background: #FFFFFF; color: {t.ENCRE}; border-radius: 4px; cursor: pointer; }}
-.bascule button.actif {{ background: {PLAN_FOND}; color: #FFFFFF; }}
 .legende {{ display: flex; gap: 40px; margin: 12px 0 6px; font-size: 14px; }}
 .legende i {{ display: inline-block; width: 46px; height: 5px; margin-right: 10px; vertical-align: middle; }}
 .note {{ font-size: 14px; margin: 4px 0; }} .note.gris {{ color: {t.TEXTE_2}; }}
 </style>
-<div class="haut"><div><div class="sur">OÙ ÇA VIBRE · LIGNE EN 3D</div><h2>Carte des vibrations</h2>
-<div class="chiffres">{n_crit} tronçons critiques · {n_surv} à surveiller · {n_port} portions de 20 m · boîtier B2-TM1</div></div>
-<div class="bascule"><button class="actif" data-vue="3D">3D</button> <button data-vue="2D">2D</button></div></div>
+{entete}
 <div class="bloc" id="vue" style="height:{hauteur}px">
 <div class="aide" style="left:16px;bottom:12px">Glisser pour pivoter · cliquer un tronçon pour voir comment il vibre</div></div>
-<div class="legende"><span><i style="background:#C9D6E6"></i>Voie · vibration normale</span>
-<span><i style="background:{t.SURVEILLANCE}"></i>À surveiller · 130 à 145 % de la normale</span>
-<span><i style="background:{t.CRITIQUE}"></i>Critique · plus de 145 % de la normale</span></div>
-<div class="note">% = vibration du moteur comparée à la normale À LA MÊME VITESSE (100 % = normal). Dans un tronçon critique,
-la hauteur de la gaine et l'ondulation des filaments suivent ce pourcentage.</div>
-<div class="note gris">Vraies valeurs d'un seul boîtier (B2-TM1, une soirée). Nord-sud exagéré ×2,5, voie, rame et
-tronçons hors échelle pour être visibles. Ondulations : forme illustrative, amplitude réelle. Pointillés : voie non mesurée.</div>
+{legende}{notes}
 <script type="module">
 import {{ vueLigne }} from "/app/static/js/vues_3d.js";
 vueLigne(document.getElementById("vue"), {json.dumps(lg)}, {hauteur}, [...document.querySelectorAll(".bascule button")]);
 </script></body></html>"""
-    components.html(page, height=hauteur + 250)
+    components.html(page, height=hauteur + supplement)
 
 
 # ------------------------------------------------------------------ vue 2 : la rame sur la zone Z1
@@ -170,7 +183,11 @@ def rame(hauteur: int = 500) -> None:
                 f'Au km {km(r["debut_m"])}, le moteur instrumenté vibre {fr(r["exces"], 1)} fois plus que la normale, '
                 f'à {r["forts"]} passages sur {r["total"]}</h2>'
                 f'<div style="font-size:14px;color:{t.TEXTE_2}">Comparé aux passages à la même vitesse et au même régime '
-                f'(freinage, accélération, stable) · train 2 · boîtier B2-TM1</div>', unsafe_allow_html=True)
+                f'(freinage, accélération, stable) · train 2 · boîtier B2-TM1</div>'
+                f'<div style="font-size:14px;color:{t.TEXTE_2};margin-top:4px">Origine de « Z1 » : la zone la plus forte '
+                f'de notre analyse préliminaire à un seul boîtier (B2-TM1, une soirée). Ce n’est pas un découpage '
+                f'du jeu de données du jury. Elle chevauche en partie la priorité 1 (PK 5 380 à 5 460).</div>',
+                unsafe_allow_html=True)
     # Bloc 3D à PLEINE LARGEUR (la donnée était trop petite dans une colonne), avec légende et schéma 2D en coin,
     # comme la référence de Melvyn (vidéo « Site Radio » du 2026-12-06)
     lg = d["ligne"]
