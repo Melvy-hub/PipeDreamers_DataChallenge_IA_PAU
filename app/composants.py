@@ -123,13 +123,13 @@ h1.titre .mot-stat {{ color: {t.STAT_TEXTE}; font-family: inherit; }}
 h1.titre .mot-ia {{ color: {t.IA}; font-family: inherit; }}
 .stApp p.description {{ font-size: 16px; line-height: 1.5; color: {t.TEXTE_2} !important; max-width: 640px; margin: 0; }}
 .prochain-arret {{ display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  background: {t.ENCRE}; border-radius: 6px; padding: 12px 18px; text-decoration: none !important; }}
-.prochain-arret .etiquette {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 14px; line-height: 1.25; color: {t.BARRE_2};
-  flex-shrink: 0; width: 84px; }}
+  background: {t.ENCRE}; border-radius: 6px; padding: 7px 14px; text-decoration: none !important; }}
+.prochain-arret .etiquette {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 11px; line-height: 1.25; color: {t.BARRE_2};
+  flex-shrink: 0; width: 66px; }}
 /* Jamais un mot coupé en deux (« PROCHA / IN », « numéri / que ») */
 .prochain-arret span {{ word-break: keep-all; overflow-wrap: normal; hyphens: none; }}
-.prochain-arret .suite {{ font-weight: 600; font-size: 16px; color: #FFFFFF; }}
-.prochain-arret .suite .fa {{ color: #FFFFFF; margin-left: 6px; font-size: 14px; }}
+.prochain-arret .suite {{ font-weight: 600; font-size: 14px; color: #FFFFFF; }}
+.prochain-arret .suite .fa {{ color: #FFFFFF; margin-left: 6px; font-size: 12px; }}
 .prochain-arret:hover .suite {{ text-decoration: underline; }}
 /* Bouton d'action principal de l'accueil (« Parcourir la ligne »), même plaque sombre que les maquettes */
 .bouton-principal {{ display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; background: {t.ENCRE};
