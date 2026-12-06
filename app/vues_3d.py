@@ -230,11 +230,10 @@ function decision(z) {{
   return [
     ["ANORMAL ?", "×" + fr(z.exces, 1), "la normale, à même vitesse et même régime", "{orange}", "{vert}"],
     ["RÉPÉTÉ ?", z.forts + " sur " + z.total, "passages trop forts", repete ? "{orange}" : "#FFFFFF", repete ? "{vert}" : "{rouge}"],
-    ["VOIE OU MOTEUR ?", p1 ? "La voie" : "À vérifier", p1 ? "3 capteurs sur 3 (résultat final, page 2)"
-                                                           : "un seul capteur sur cette zone", "#FFFFFF", p1 ? "{vert}" : "{ambre}"],
-    ["ACTION", p1 ? "Inspecter le rail" : "Surveiller",
-     p1 ? "PK 5 380 à 5 460 (à 5,4 km du terminus ouest)" : "km " + fr(z.debut_m / 1000, 2) + " à " + fr(z.fin_m / 1000, 2)
-        + " · à confirmer avec les 3 capteurs", "#FFFFFF", null]];
+    ["VOIE OU MOTEUR ?", p1 ? "La voie" : "Pas confirmé", p1 ? "3 capteurs sur 3 (résultat final, page 2)"
+                                                             : "les 3 capteurs : normal (méthode statistique)", "#FFFFFF", p1 ? "{vert}" : "{ambre}"],
+    ["ACTION", p1 ? "Inspecter le rail" : "Pas d'intervention",
+     p1 ? "PK 5 380 à 5 460 (à 5,4 km du terminus ouest)" : "excès vu par un seul boîtier", "#FFFFFF", null]];
 }}
 window.choisirZone = (nom) => {{
   const z = RAMES[nom]; if (!z) return;
