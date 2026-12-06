@@ -158,6 +158,17 @@ Code : `app/ligne.py` (`profil`, `zones`) pour le trajet ; `maquettes/maquette_v
 
 **À ne pas confondre avec les résultats finaux.** Les priorités d'intervention (PK 5 380 à 5 460, etc.) viennent des **3 capteurs** et des deux méthodes finales (statistique et IA). Z1 (km 5,34 à 5,44) chevauche en partie la priorité 1, mais ce n'est pas le même calcul. Les seuils 1,30 et 1,45 sont des choix de l'équipe pour l'illustration, pas des seuils du sujet.
 
+## Données ouvertes utilisées par l'application (fond de carte et réseau)
+
+En plus du jeu Alstom, l'application utilise des **données ouvertes**, seulement pour le dessin (aucune mesure de vibration n'en vient) :
+
+| Fichier | Contenu | Source et licence | Usage dans l'application |
+| --- | --- | --- | --- |
+| `app/donnees_ouvertes/reseau_idelis.csv` | tracés simplifiés des lignes de bus urbaines du réseau Idelis (Pau) | GTFS publié par **Idelis** sur transport.data.gouv.fr, Licence Ouverte 2.0 | tracé de la ligne mesurée (ligne F), lignes du réseau en fond de carte, et **2 lignes à circulation simulée** sur le trajet 3D (page « Où agir ») |
+| `app/donnees_ouvertes/communes_agglo_pau.geojson` | contours des communes de la communauté d'agglomération Pau Béarn Pyrénées | API Découpage administratif (geo.api.gouv.fr), Licence Ouverte | fond de carte |
+
+**Lignes à circulation simulée.** Sur le trajet 3D, deux autres lignes du réseau (choisies automatiquement : les plus longues sur la zone affichée, hors rouge et orange réservés aux alertes) portent chacune un véhicule qui fait l'aller-retour. Les **tracés sont réels**, la **circulation est simulée** : ces lignes n'ont aucun capteur, donc ni mesure ni alerte. La légende de la vue l'indique. Code : `app/preparation/preparer_lignes_simulees.py` (écrit la clé `lignes_sim` de `app/static/vues_3d/trajet_3d.json`).
+
 ## Limites
 
 - Une seule soirée et une seule rame : impossible de suivre l'évolution de la voie dans le temps.

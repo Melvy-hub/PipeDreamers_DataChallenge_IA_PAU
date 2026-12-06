@@ -324,9 +324,58 @@ liste(); majLecture();
 // ---- Boucle d'animation
 const horloge = new THREE.Clock();
 let dernier = -1;
+// ---- Autres lignes du réseau (demande de Melvyn, 2026-12-06) : tracés RÉELS Idelis (données ouvertes), circulation
+// SIMULÉE. Un véhicule par ligne fait l'aller-retour à vitesse constante ; pas de capteur, donc ni alerte ni couleur de voie.
+const sims = [];
+for (const l of (d.lignes_sim || [])) {
+  const p = l.pts.map(([x, y]) => P(x, y, 0.05));
+  const coul = new THREE.Color(l.couleur);
+  // Tracé de la ligne dans sa couleur officielle, en tube fin posé au sol (plus visible qu'une ligne de 1 px)
+  const courbe = new THREE.CatmullRomCurve3(p);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(courbe, p.length * 4, 0.12, 6, false),
+    new THREE.MeshLambertMaterial({ color: coul, transparent: true, opacity: 0.75 })));
+  // Rame de 3 voitures : caisse blanche, bande de la couleur de la ligne (un peu plus petites que notre train, le héros)
+  const voit = [];
+  for (let k = 0; k < 3; k++) {
+    const v = new THREE.Group();
+    const caisse = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 1.8), new THREE.MeshLambertMaterial({ color: 0xFFFFFF }));
+    caisse.position.y = 0.45; v.add(caisse);
+    const bande = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 1.82), new THREE.MeshLambertMaterial({ color: coul }));
+    bande.position.y = 0.3; v.add(bande);
+    scene.add(v); voit.push(v);
+  }
+  const tag = etiquette(`ligne ${l.nom} · sans capteur`, "", p[0].clone().setY(1.6));
+  // Départs décalés pour que les deux véhicules ne soient pas au même endroit au même moment
+  sims.push({ courbe, voit, ecart: 2.0 / courbe.getLength(), tag, u: sims.length * 0.37, sens: 1, duree: 45 });      // un aller en 45 s : visible sans distraire
+}
+function majSim(dt) {
+  for (const m of sims) {
+    m.u += m.sens * dt / m.duree;                              // fraction du tracé parcourue, vitesse constante
+    if (m.u >= 1) { m.u = 1; m.sens = -1; } else if (m.u <= 0) { m.u = 0; m.sens = 1; }
+    // Chaque voiture est placée un peu en arrière de la précédente (2 unités = longueur d'une voiture + attelage),
+    // « en arrière » dépendant du sens de marche ; bornée aux extrémités du tracé
+    const borne = x => Math.min(Math.max(x, 0), 1);
+    m.voit.forEach((v, k) => {
+      const uk = borne(m.u - k * m.ecart * m.sens);
+      const p = m.courbe.getPointAt(uk), q = m.courbe.getPointAt(borne(uk + 0.002 * m.sens));
+      v.position.copy(p); v.lookAt(q.x, p.y, q.z);
+    });
+    const pos = m.voit[0].position;
+    m.tag.position.copy(pos).setY(1.6);                       // l'étiquette suit le véhicule
+  }
+}
+if (sims.length) {                                                // légende honnête : tracé réel, circulation simulée
+  const leg = document.createElement("div"); leg.className = "panneau legende-sim";
+  leg.style.cssText = "left:14px;bottom:74px;padding:8px 10px;font-size:12px;line-height:1.6;color:#EEF3FA";
+  leg.innerHTML = `<b style="font-weight:600">Ligne F · mesurée</b> (3 capteurs, alertes)<br>` + (d.lignes_sim || []).map(l =>
+    `<i style="display:inline-block;width:16px;height:4px;background:${l.couleur};vertical-align:middle;margin-right:6px"></i>` +
+    `ligne ${l.nom} · tracé réel (Idelis), sans capteur · mouvement illustratif`).join("<br>");
+  document.getElementById("vue").appendChild(leg);
+}
 (function boucle() {
   requestAnimationFrame(boucle);
   const dt = Math.min(horloge.getDelta(), 0.05), t = horloge.elapsedTime;
+  majSim(dt);
   if (!enPause && !alerteDe && !fige) {
     idx += vitesse * dt;
     if (idx >= N - 1) { idx = N - 1; enPause = true; majLecture(); setTimeout(() => { reinitialiser(); enPause = false; majLecture(); }, 4000); }
