@@ -144,7 +144,7 @@ Conseil : fermer les autres notebooks avant d'en lancer un, car chaque noyau ouv
 
 ## D'où viennent les zones Z1, Z2, Z3 de l'application
 
-Les zones **Z1, Z2 et Z3** affichées dans l'application (trajet animé et zoom sur le capteur, page « Où agir ») **ne font pas partie du jeu de données du jury** et ne sont pas un résultat des méthodes finales. Ce sont des **compléments calculés par l'équipe**, lors d'une analyse préliminaire, pour illustrer la lecture d'une alerte.
+Les zones **Z1, Z2 et Z3** affichées dans l'application (trajet animé et zoom sur le capteur, page « Où agir ») sont **calculées par l'équipe à partir du jeu de données Alstom**, sur un seul des 3 boîtiers (`M1-B2-TM1`). Elles ne sont pas fournies telles quelles dans le jeu de données, et ce ne sont pas les résultats des méthodes finales : elles illustrent la lecture d'une alerte (analyse préliminaire).
 
 | Élément | Source |
 | --- | --- |
