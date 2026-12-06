@@ -23,12 +23,12 @@ class Page:
 
 PAGES = [
     Page("pages/accueil.py", "Accueil", "Où les moteurs vibrent-ils le plus ?", ":material/home:"),
-    Page("pages/p1_mesures.py", "Comment on mesure", "D'où viennent les chiffres ?", ":material/sensors:"),
-    Page("pages/p2_zones_sollicitees.py", "Les zones les plus sollicitées",
+    Page("pages/p1_mesures.py", "Les données", "D'où viennent les chiffres ?", ":material/sensors:"),
+    Page("pages/p2_zones_sollicitees.py", "Méthode statistique",
          "Où le moteur est-il le plus sollicité, et est-ce répété ?", ":material/bar_chart:"),
-    Page("pages/p3_jumeau_numerique.py", "Ce que prévoit le jumeau numérique",
+    Page("pages/p3_jumeau_numerique.py", "Jumeau numérique",
          "Où le moteur vibre-t-il plus que prévu ?", ":material/model_training:"),
-    Page("pages/p4_apport_ia.py", "Ce que l'IA ajoute", "Que voit l'IA que la statistique ne voit pas ?",
+    Page("pages/p4_apport_ia.py", "Comparer les méthodes", "Que voit l'IA que la statistique ne voit pas ?",
          ":material/compare_arrows:"),
     Page("pages/p5_intervenir.py", "Où agir", "Que faire, et où ?", ":material/build:"),
 ]
