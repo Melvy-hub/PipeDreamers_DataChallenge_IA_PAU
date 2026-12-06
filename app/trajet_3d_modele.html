@@ -344,7 +344,7 @@ for (const l of (d.lignes_sim || [])) {
     bande.position.y = 0.3; v.add(bande);
     scene.add(v); voit.push(v);
   }
-  const tag = etiquette(`ligne ${l.nom} · sans capteur`, "", p[0].clone().setY(1.6));
+  const tag = etiquette(`ligne ${l.nom}`, "", p[0].clone().setY(1.6));
   // Départs décalés pour que les deux véhicules ne soient pas au même endroit au même moment
   sims.push({ courbe, voit, ecart: 2.0 / courbe.getLength(), tag, u: sims.length * 0.37, sens: 1, duree: 45 });      // un aller en 45 s : visible sans distraire
 }
@@ -367,9 +367,9 @@ function majSim(dt) {
 if (sims.length) {                                                // légende honnête : tracé réel, circulation simulée
   const leg = document.createElement("div"); leg.className = "panneau legende-sim";
   leg.style.cssText = "left:14px;bottom:74px;padding:8px 10px;font-size:12px;line-height:1.6;color:#EEF3FA";
-  leg.innerHTML = `<b style="font-weight:600">Ligne F · mesurée</b> (3 capteurs, alertes)<br>` + (d.lignes_sim || []).map(l =>
+  leg.innerHTML = `<b style="font-weight:600">ligne F · mesurée</b><br>` + (d.lignes_sim || []).map(l =>
     `<i style="display:inline-block;width:16px;height:4px;background:${l.couleur};vertical-align:middle;margin-right:6px"></i>` +
-    `ligne ${l.nom} · tracé réel (Idelis), sans capteur · mouvement illustratif`).join("<br>");
+    `ligne ${l.nom}`).join("<br>");
   document.getElementById("vue").appendChild(leg);
 }
 (function boucle() {
