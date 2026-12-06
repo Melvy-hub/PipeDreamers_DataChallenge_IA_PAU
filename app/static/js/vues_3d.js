@@ -394,7 +394,11 @@ export function vueRame(conteneur, d, hauteur) {
   });
 
   const horloge = new THREE.Clock();
+  // Solution B : la page peut relancer la vue sur une autre zone. Chaque lancement a son numéro ; l'ancienne
+  // boucle voit qu'elle n'est plus la dernière, s'arrête et libère son rendu (pas d'empilement de contextes WebGL).
+  const generation = (conteneur._generation = (conteneur._generation || 0) + 1);
   (function boucle() {
+    if (conteneur._generation !== generation) { v.rendu.dispose(); return; }
     requestAnimationFrame(boucle);
     const dt = Math.min(horloge.getDelta(), 0.05), temps = horloge.elapsedTime;
     flux.forEach((f, i) => {                                  // les points avancent et rebouclent dans leur portion

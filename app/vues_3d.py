@@ -172,23 +172,18 @@ def _schema_2d(lg: dict, r: dict) -> str:
 
 
 def rame(hauteur: int = 500) -> None:
-    """Maquette maquette_metro_z1_3d, en entier : bloc 3D qui tourne à la souris, panneaux, composition, décision."""
+    """Zoom sur le capteur, une zone à la fois (solution B, Melvyn 2026-12-06).
+
+    Titre, vue 3D et décision « Faut-il agir ? » sont dans le même bloc : choisirZone("Z2") (appelée par le bouton
+    « Voir la rame » de l'alerte du trajet, ou par les onglets Z1/Z2/Z3) met les trois à jour sans recharger la page.
+    Règle « Répété ? » : au moins un passage sur deux trop fort (règle A, celle de la méthode statistique).
+    """
     d = charger()
-    if d is None:
+    if d is None or "rames" not in d:
         st.info("Vue 3D : lancer d'abord app/preparation/preparer_vues_3d.py.")
         return
-    r = d["rame"]
-    km = lambda m: fr(m / 1000, 2)
-    # En-tête court : la phrase-pont relie le trajet au zoom, puis la réponse en une ligne (le détail va en note)
-    st.markdown(f'<div id="rame" style="font-family:&quot;{t.POLICE_MESURE}&quot;,monospace;font-size:14px;color:{t.TEXTE_2};'
-                f'margin-top:26px">ZOOM SUR LE CAPTEUR · ce qu’il mesure quand le train passe sur la zone</div>'
-                f'<h2 class="titre-bloc-3d" style="padding:0;line-height:1.3;font-family:&quot;{t.POLICE_TITRE}&quot;,sans-serif;'
-                f'font-weight:700;font-size:22px;margin:4px 0 10px">Au km {km(r["debut_m"])}, le moteur vibre '
-                f'{fr(r["exces"], 1)} fois plus que la normale, {r["forts"]} passages sur {r["total"]}</h2>',
-                unsafe_allow_html=True)
-    # Bloc 3D à PLEINE LARGEUR (la donnée était trop petite dans une colonne), avec légende et schéma 2D en coin,
-    # comme la référence de Melvyn (vidéo « Site Radio » du 2026-12-06)
-    lg = d["ligne"]
+    rames = d["rames"]
+    vert, ambre, rouge, orange, gris = VERT, "#FFB547", "#E5484D", "#EB6834", "#9DB8D9"
     page = _entete_html() + f"""
 <style>
 .coin {{ position: absolute; background: rgba(9,40,72,.88); border: 1px solid #2A5A8A; border-radius: 6px;
@@ -196,26 +191,74 @@ def rame(hauteur: int = 500) -> None:
 .coin i {{ display: inline-block; width: 26px; height: 5px; margin-right: 8px; vertical-align: middle; }}
 .coin b {{ font-family: '{t.POLICE_MESURE}', monospace; font-weight: 500; font-size: 12px; color: #9DB8D9;
   letter-spacing: .05em; display: block; margin-bottom: 4px; }}
-.etiq.grande {{ font-size: 15px; padding: 7px 12px; }}
-.etiq.moteur {{ color: #FFFFFF; font-size: 13px; font-weight: 600; }}
+.surt {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 14px; color: {t.TEXTE_2}; margin-top: 6px; }}
+.surt button {{ font-family: inherit; font-size: 13px; border: 1px solid {t.GRILLE}; background: #FFFFFF; color: {t.ENCRE};
+  border-radius: 4px; padding: 2px 10px; margin-left: 6px; cursor: pointer; }}
+.surt button.actif {{ background: {PLAN_FOND}; color: #FFFFFF; border-color: {PLAN_FOND}; }}
+h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-weight: 700; font-size: 22px; margin: 6px 0 10px; color: {t.ENCRE}; }}
+.decision {{ background: {PLAN_FOND}; border-radius: 8px; padding: 18px 22px 20px; margin-top: 14px; }}
+.decision .t {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-weight: 600; font-size: 17px; color: #FFFFFF; margin-bottom: 12px; }}
+.col {{ flex: 1; padding-right: 14px; }}
+.q {{ font-family: '{t.POLICE_MESURE}', monospace; font-size: 12px; letter-spacing: .06em; color: {gris}; }}
+.v {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-weight: 700; font-size: 24px; margin: 4px 0 2px; }}
+.d {{ font-size: 13px; color: {gris}; line-height: 1.35; min-height: 36px; }}
+.rail {{ position: relative; height: 14px; margin: 12px 0 4px; width: calc(75% + 20px);
+  background: repeating-linear-gradient(90deg, #7F9FC4 0 5px, transparent 5px 18px); }}
+.rail .f {{ position: absolute; left: 0; right: 0; height: 2px; background: #E3EAF3; }}
+.feu {{ position: absolute; top: -5px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid {PLAN_FOND}; }}
+.fleche {{ position: absolute; right: -6px; top: -8px; color: {orange}; font-size: 28px; line-height: 1; text-shadow: 0 0 10px {orange}; }}
 </style>
+<div class="surt" id="rame-haut">ZOOM SUR LE CAPTEUR · ce qu’il mesure quand le train passe sur la zone ·
+  <span id="onglets"></span></div>
+<h2 id="titre"></h2>
 <div class="bloc" id="vue" style="height:{hauteur}px">
 <div class="coin" style="left:14px;top:14px"><b>LÉGENDE</b>
 <i style="background:#C9D6E6"></i>rail · vibration normale<br><i style="background:{t.SURVEILLANCE}"></i>à surveiller · 130 à 145 %<br>
 <i style="background:{t.CRITIQUE}"></i>critique · plus de 145 %</div>
 <div class="aide" style="right:14px;bottom:10px">Glisser pour tourner autour du boîtier</div></div>
+<div class="decision"><div class="t">Faut-il agir sur cette zone ?</div><div id="cols" style="display:flex"></div>
+<div class="rail"><div class="f" style="top:3px"></div><div class="f" style="bottom:3px"></div><span id="feux"></span>
+<span class="fleche">▶</span></div></div>
 <script type="module">
 import {{ vueRame }} from "./app/static/js/vues_3d.js?v={VERSION_JS}";
-vueRame(document.getElementById("vue"), {json.dumps(r)}, {hauteur});
+const RAMES = {json.dumps(rames)}, HAUTEUR = {hauteur};
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const P1 = [5380, 5460];                                    // priorité 1 (3 capteurs, deux méthodes)
+function decision(z) {{
+  // Règle A : répété si au moins un passage sur deux est trop fort (même règle que la méthode statistique)
+  const repete = z.forts / z.total >= 0.5, p1 = z.debut_m < P1[1] && z.fin_m > P1[0];
+  return [
+    ["ANORMAL ?", "×" + fr(z.exces, 1), "la normale, à même vitesse et même régime", "{orange}", "{vert}"],
+    ["RÉPÉTÉ ?", z.forts + " sur " + z.total, "passages trop forts", repete ? "{orange}" : "#FFFFFF", repete ? "{vert}" : "{rouge}"],
+    ["VOIE OU MOTEUR ?", p1 ? "La voie" : "À vérifier", p1 ? "3 capteurs sur 3 (résultat final, page 2)"
+                                                           : "un seul capteur sur cette zone", "#FFFFFF", p1 ? "{vert}" : "{ambre}"],
+    ["ACTION", p1 ? "Inspecter le rail" : "Surveiller",
+     p1 ? "PK 5 380 à 5 460 (à 5,4 km du terminus ouest)" : "km " + fr(z.debut_m / 1000, 2) + " à " + fr(z.fin_m / 1000, 2)
+        + " · à confirmer avec les 3 capteurs", "#FFFFFF", null]];
+}}
+window.choisirZone = (nom) => {{
+  const z = RAMES[nom]; if (!z) return;
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.z === nom));
+  document.getElementById("titre").textContent = "Au km " + fr(z.debut_m / 1000, 2) + " (" + nom + "), le moteur vibre "
+    + fr(z.exces, 1) + " fois plus que la normale, " + z.forts + " passages sur " + z.total;
+  const etapes = decision(z);
+  document.getElementById("cols").innerHTML = etapes.map(([q, v, d, c]) =>
+    `<div class="col"><div class="q">${{q}}</div><div class="v" style="color:${{c}}">${{v}}</div><div class="d">${{d}}</div></div>`).join("");
+  document.getElementById("feux").innerHTML = etapes.slice(0, 3).map(([, , , , f], k) =>
+    `<span class="feu" style="left:calc(${{k}} * (100% - 20px) / 3);background:${{f}};box-shadow:0 0 10px ${{f}}"></span>`).join("");
+  // Nouvelle vue 3D : on retire l'ancien dessin (canvas et étiquettes), la légende et l'aide restent
+  const vue = document.getElementById("vue");
+  vue.querySelectorAll("canvas, .calque").forEach(e => e.remove());
+  vueRame(vue, z, HAUTEUR);
+}};
+document.getElementById("onglets").innerHTML = Object.keys(RAMES).map(n =>
+  `<button data-z="${{n}}" onclick="choisirZone('${{n}}')">${{n}}</button>`).join("");
+choisirZone("Z1");
 </script></body></html>"""
-    components.html(page, height=hauteur + 4)
-
-    # Dessous : l'essentiel seulement (retour de Melvyn : surcharge). Spectre, coupe et composition ne sont plus
-    # affichés ; leurs fonctions (_spectre, _coupe, _composition) restent dans ce fichier.
-    _decision(r, km)
-    st.markdown(f'<div style="font-size:13px;color:{t.TEXTE_2};margin-top:8px">Rame illustrative · un seul boîtier '
-                f'(B2-TM1), une soirée · zone de notre analyse préliminaire, qui chevauche la priorité 1 '
-                f'(PK 5 380 à 5 460).</div>', unsafe_allow_html=True)
+    components.html(page, height=hauteur + 330)
+    st.markdown(f'<div style="font-size:13px;color:{t.TEXTE_2};margin-top:4px">Rame illustrative · un seul boîtier '
+                f'(B2-TM1), une soirée · zones Z de notre analyse préliminaire (voir le README) ; Z1 chevauche la '
+                f'priorité 1 (PK 5 380 à 5 460).</div>', unsafe_allow_html=True)
 
 
 COMPOSITION = [("DM1", [("B1", ["TM1", "TM2"]), ("B2", ["TM1", "TM2"])]),

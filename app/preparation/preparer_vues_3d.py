@@ -97,9 +97,35 @@ def vue_rame():
     }
 
 
+def vues_rame_par_zone():
+    """Solution B (Melvyn, 2026-12-06) : une rame par zone du trajet animé, pour que le zoom et la décision
+    correspondent à la zone de l'alerte cliquée. Bornes = celles du trajet (app/static/vues_3d/trajet_3d.json),
+    seule référence ; chiffres recalculés sur le même fichier brut (boîtier M1-B2-TM1), même méthode que vue_rame."""
+    zones = json.loads((RACINE / "app" / "static" / "vues_3d" / "trajet_3d.json").read_text(encoding="utf-8"))["zones"]
+    portions, q, _ = excès_par_regime()
+    longueurs = [18.0, 17.0, 17.0, 17.0, 18.0]                        # DM1 M1 T M2 DM2 (maquette)
+    u_notre_relatif = sum(longueurs[:4]) + 0.8 * 4 + 2.8 + 0.5      # DM2 : bogie B2 à 2,8 m, TM1 à +0,5 m
+    rames = {}
+    for z in zones:
+        numeros = list(range(int(z["debut_m"]) // 20, int(z["fin_m"]) // 20))     # fin = bout du dernier tronçon
+        presents = [n for n in numeros if n in portions.index]
+        pz = q[q.index.get_level_values("portion").isin(numeros)]
+        par_passage = pz.groupby(level="morceau")["exces"].mean()
+        pire = int(portions.loc[presents, "exces"].idxmax())
+        depart = pire * 20 + 10 - u_notre_relatif                   # notre moteur posé sur la portion la plus forte
+        fen0, fen1 = int(depart - 4), int(np.ceil(depart + sum(longueurs) + 0.8 * 4 + 6))
+        rames[z["nom"]] = {
+            "nom": z["nom"], "debut_m": int(z["debut_m"]), "fin_m": int(z["fin_m"]), "depart_m": round(depart, 2),
+            "exces": round(float(portions.loc[presents, "exces"].max()), 3),
+            "forts": int((par_passage > SEUIL_FORT).sum()), "total": int(len(par_passage)), "seuil_fort": SEUIL_FORT,
+            "rails": {str(n): round(float(portions.loc[n, "exces"]), 3)
+                      for n in range(fen0 // 20, fen1 // 20 + 1) if n in portions.index}}
+    return rames
+
+
 if __name__ == "__main__":
     SORTIE.parent.mkdir(parents=True, exist_ok=True)
-    donnees = {"ligne": vue_ligne(), "rame": vue_rame()}
+    donnees = {"ligne": vue_ligne(), "rame": vue_rame(), "rames": vues_rame_par_zone()}
     SORTIE.write_text(json.dumps(donnees, ensure_ascii=False), encoding="utf-8")
     print(f"{SORTIE.name} : {SORTIE.stat().st_size // 1024} Ko ; zones {[z['nom'] for z in donnees['ligne']['critiques']]}"
           f" ; Z1 ×{donnees['rame']['exces']} à {donnees['rame']['forts']} sur {donnees['rame']['total']}")
