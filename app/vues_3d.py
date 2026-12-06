@@ -44,11 +44,11 @@ def charger() -> dict | None:
 
 def _entete_html() -> str:
     """Polices locales, import de Three.js (carte d'import) et styles communs des étiquettes posées sur la 3D."""
-    polices = "".join(f"@font-face {{ font-family: '{f}'; src: url('/app/static/polices/{fichier}'); font-weight: {g}; }}"
+    polices = "".join(f"@font-face {{ font-family: '{f}'; src: url('./app/static/polices/{fichier}'); font-weight: {g}; }}"
                       for f, fichier, g in t.POLICES)
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<script type="importmap">{{"imports": {{"three": "/app/static/js/three.module.min.js",
-  "three/addons/OrbitControls.js": "/app/static/js/OrbitControls.js"}}}}</script>
+<script type="importmap">{{"imports": {{"three": "./app/static/js/three.module.min.js",
+  "three/addons/OrbitControls.js": "./app/static/js/OrbitControls.js"}}}}</script>
 <style>{polices}
 body {{ margin: 0; background: {t.FOND}; font-family: '{t.POLICE_TEXTE}', sans-serif; color: {t.ENCRE}; }}
 .bloc {{ position: relative; background: {PLAN_FOND}; overflow: hidden; }}
@@ -117,7 +117,7 @@ h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-size: 24px; margin: 6px 
 <div class="aide" style="left:16px;bottom:12px">Glisser pour pivoter · cliquer un tronçon pour voir comment il vibre</div></div>
 {legende}{notes}
 <script type="module">
-import {{ vueLigne }} from "/app/static/js/vues_3d.js";
+import {{ vueLigne }} from "./app/static/js/vues_3d.js";
 vueLigne(document.getElementById("vue"), {json.dumps(lg)}, {hauteur}, [...document.querySelectorAll(".bascule button")]);
 </script></body></html>"""
     components.html(page, height=hauteur + supplement)
@@ -209,50 +209,22 @@ def rame(hauteur: int = 500) -> None:
 <div class="coin" style="left:14px;bottom:14px"><b>LA LIGNE EN 2D</b>{_schema_2d(lg, r)}</div>
 <div class="aide" style="right:14px;bottom:10px">Glisser pour tourner autour de la rame · cliquer un moteur</div></div>
 <script type="module">
-import {{ vueRame }} from "/app/static/js/vues_3d.js";
+import {{ vueRame }} from "./app/static/js/vues_3d.js";
 vueRame(document.getElementById("vue"), {json.dumps(r)}, {hauteur});
 </script></body></html>"""
     components.html(page, height=hauteur + 4)
 
-    # Dessous, en grand : les 2 tuiles, le spectre, la coupe (même contenu que la maquette)
-    tuiles, spectre, coupe = st.columns([0.9, 1.7, 1.1], gap="medium")
-    with tuiles:
-        st.markdown(f"""<div class="tuile-3d"><b>×{fr(r["exces"], 1)}</b>vibration du tronçon comparée à la normale,
-même vitesse et même régime</div><div class="tuile-3d" style="margin-top:10px"><b>{r["forts"]} sur {r["total"]}</b>
-passages au-dessus de {int(r["seuil_fort"] * 100)} % : le phénomène se répète</div>
-<style>.tuile-3d {{ background:#FFFFFF; border:1px solid {t.GRILLE}; border-radius:6px; padding:12px 14px;
+    # Dessous : l'essentiel seulement (retour de Melvyn : surcharge). Spectre, coupe et composition ne sont plus
+    # affichés ; leurs fonctions (_spectre, _coupe, _composition) restent dans ce fichier.
+    st.markdown(f"""<div style="display:flex;gap:12px;margin-top:10px">
+<div class="tuile-3d"><b>×{fr(r["exces"], 1)}</b>vibration comparée à la normale, même vitesse</div>
+<div class="tuile-3d"><b>{r["forts"]} sur {r["total"]}</b>passages trop forts : ça se répète</div></div>
+<style>.tuile-3d {{ flex:1; background:#FFFFFF; border:1px solid {t.GRILLE}; border-radius:6px; padding:12px 14px;
 font-size:14px; line-height:1.35; }} .tuile-3d b {{ display:block; font-family:'{t.POLICE_TITRE}',sans-serif;
 font-size:24px; color:{t.CRITIQUE_TEXTE}; margin-bottom:4px; }}</style>""", unsafe_allow_html=True)
-    with spectre:
-        v0, v1 = r["spectre"]["vitesses"]
-        st.markdown(f'<div style="font-weight:600;font-size:16px">À quel rythme ça vibre ?</div>'
-                    f'<div style="font-size:14px;color:{t.TEXTE_2}">énergie par fréquence · Z1 contre le reste de la '
-                    f'ligne à {v0}-{v1} km/h</div>', unsafe_allow_html=True)
-        st.altair_chart(_spectre(r), width="stretch")
-        composants.source("Énergie par fréquence (méthode de Welch, 3 axes additionnés), moyenne des passages dans Z1, "
-                          "comparée au reste de la ligne à vitesse comparable : boîtier B2-TM1, une soirée.",
-                          pd.DataFrame({"fréquence (Hz)": r["spectre"]["f"], "Z1": r["spectre"]["zone"],
-                                        "ailleurs": r["spectre"]["ailleurs"]}))
-    with coupe:
-        dom = max(r["rms"], key=r["rms"].get)
-        st.markdown('<div style="font-weight:600;font-size:16px">Comment ça bouge ?</div>'
-                    f'<div style="font-size:14px;color:{t.TEXTE_2}">coupe, 0,25 s au pic</div>', unsafe_allow_html=True)
-        st.altair_chart(_coupe(r), width="content")
-        st.markdown(f'<div style="font-size:14px">Surtout secoué sur l’axe {dom} (RMS {fr(r["rms"][dom])} g contre '
-                    f'{fr(min(r["rms"].values()))} g sur l’axe le plus calme). Nom réel des axes à confirmer.</div>',
-                    unsafe_allow_html=True)
-        composants.source("Coupe : accélération sur les axes x et y pendant 0,25 s autour du pic d'un passage "
-                          "représentatif (le passage médian parmi les passages forts).",
-                          pd.DataFrame({"axe x (g)": r["coupe"]["x"], "axe y (g)": r["coupe"]["y"]}))
-    _composition()
     _decision(r, km)
-    st.markdown(f'<div style="font-size:14px;margin-top:14px">Rails : couleur de chaque portion de 20 m selon son excès '
-                f'(gris normal · ambre 130 à 145 % · orange plus de 145 %). Points lumineux : leur vitesse et '
-                f'leur nombre suivent l\'excès mesuré de chaque portion ; leur forme est illustrative. Le léger '
-                f'mouvement de la rame est décoratif.</div>'
-                f'<div style="font-size:14px;color:{t.TEXTE_2};margin-top:4px">Rame et bogies : géométrie '
-                f'approximative, illustrative. Sens de marche et voiture réelle du boîtier à confirmer. Un seul boîtier, '
-                f'une soirée.</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="font-size:13px;color:{t.TEXTE_2};margin-top:8px">Rame illustrative · un seul boîtier '
+                f'(B2-TM1), une soirée.</div>', unsafe_allow_html=True)
 
 
 COMPOSITION = [("DM1", [("B1", ["TM1", "TM2"]), ("B2", ["TM1", "TM2"])]),
@@ -318,7 +290,7 @@ def trajet(hauteur: int = 620) -> None:
     if not TRAJET_DONNEES.exists():                      # fichier absent : la page le dit, sans planter
         st.info("Trajet 3D non préparé : lancer maquettes/maquette_trajet_3d.py.")
         return
-    page = TRAJET_MODELE.read_text(encoding="utf-8").replace("../app/static/", "/app/static/")
+    page = TRAJET_MODELE.read_text(encoding="utf-8").replace("../app/static/", "./app/static/")
     page = page.replace('await (await fetch("apercus/trajet_3d.json")).json()',
                         TRAJET_DONNEES.read_text(encoding="utf-8"))
     allege = ("<style>.surtitre, h1, .chapeau, .colonne, .pied { display: none !important; }"

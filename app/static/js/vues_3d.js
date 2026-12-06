@@ -32,7 +32,7 @@ function couleurExces(e, d) {
 
 /** Moteur commun : scène, caméra, rendu, rotation à la souris, étiquettes HTML suivant des points 3D. */
 function preparer(conteneur, hauteur) {
-  const largeur = conteneur.clientWidth;
+  let largeur = conteneur.clientWidth || 1;                 // 0 si le conteneur est caché (volet fermé)
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PLAN.fond);
   const camera = new THREE.PerspectiveCamera(32, largeur / hauteur, 0.01, 500);
@@ -40,6 +40,12 @@ function preparer(conteneur, hauteur) {
   rendu.setPixelRatio(window.devicePixelRatio);
   rendu.setSize(largeur, hauteur);
   conteneur.appendChild(rendu.domElement);
+  // Volet ouvert ou fenêtre redimensionnée : on reprend la vraie largeur (sinon vue vide)
+  new ResizeObserver(() => {
+    const l = conteneur.clientWidth;
+    if (l > 0 && l !== largeur) { largeur = l; rendu.setSize(largeur, hauteur);
+      camera.aspect = largeur / hauteur; camera.updateProjectionMatrix(); }
+  }).observe(conteneur);
   // Lumières douces : une ambiante et une directionnelle, comme l'ombrage léger des maquettes
   scene.add(new THREE.AmbientLight(0xffffff, 1.6));
   const soleil = new THREE.DirectionalLight(0xffffff, 1.4);
@@ -371,7 +377,7 @@ export function vueRame(conteneur, d, hauteur) {
   // Caméra proche, de biais, côté DM2 (comme la maquette) : la rame remplit le cadre
   v.camera.fov = 34; v.camera.updateProjectionMatrix();
   v.controles.target.set(4, 0, 2);
-  v.camera.position.set(38, 62, 70);                          // plus haut : la bande de voie se voit de part et d'autre
+  v.camera.position.set(30, 22, 40);                          // plus près et plus bas : la rame et ses bogies
 
   // Clic sur un moteur : ses mesures (seul notre boîtier en a pour l'instant)
   let pointInfo = null;
