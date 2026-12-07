@@ -38,7 +38,7 @@ def nuage() -> alt.LayerChart:
     d["gauche"], d["droite"] = d["precision"] - d["marge"], d["precision"] + d["marge"]
     ech_x, ech_y = alt.Scale(domain=[0.28, 0.96]), alt.Scale(domain=[10, 95])
     axe = dict(labelFont=t.POLICE_MESURE, titleFont=t.POLICE_MESURE, titleFontWeight=400, gridColor="#E3E7EC")
-    titre_x = "trouve les défauts simulés sans fausse alerte (précision sur 1)"
+    titre_x = ["trouve les défauts simulés", "sans fausse alerte (précision sur 1)"]   # 2 lignes : tient sur téléphone
     axe_x = alt.Axis(grid=True, **axe)
     x = alt.X("precision:Q", title=titre_x, scale=ech_x, axis=axe_x)
     y = alt.Y("note:Q", title="note globale / 100", scale=ech_y, axis=alt.Axis(**axe))
@@ -59,9 +59,9 @@ def nuage() -> alt.LayerChart:
                                                                  font=t.POLICE_TEXTE, fontWeight=600).encode(
         x=x_nu, y=y_nu, text="methode:N", color=couleur)
     # L'étiquette de la combinaison est à gauche de son point (à droite elle sortirait du graphique)
-    etiquette_choix = alt.Chart(d[d["rang"] == 1]).mark_text(align="right", dx=-20, dy=-16, fontSize=14,
+    etiquette_choix = alt.Chart(d[d["rang"] == 1]).mark_text(align="right", dx=-20, dy=-24, fontSize=14,
                                                               font=t.POLICE_TEXTE, fontWeight=600, color=VIOLET).encode(
-        x=x_nu, y=y_nu, text=alt.value("retenue : Combinaison jumeaux + autoencodeur"))
+        x=x_nu, y=y_nu, text=alt.value(["retenue : Combinaison", "jumeaux + autoencodeur"]))   # 2 lignes, idem
     return (marges + points + anneau + etiquettes + etiquette_choix).properties(height=330).configure_view(
         strokeWidth=0).configure(background="transparent")
 

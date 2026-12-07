@@ -55,6 +55,22 @@ h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 28px; margin: 8px 0 4p
 .alerte .envoyer { background: #F18700; color: #FFF; border: 0; }
 .alerte .rame { background: none; color: #EEF3FA; border: 1.5px solid #EEF3FA; }
 .aide { position: absolute; right: 14px; bottom: 58px; z-index: 2; font: 12px 'IBM Plex Mono', monospace; color: #9DB8D9; }
+/* Téléphone (moins de 600 px) : sans ces règles, l'alerte (400 px) sortait de la vue et coupait son titre et ses
+   boutons, le compteur chevauchait les boutons 3D/2D, la barre de lecture était écrasée et l'aide chevauchait la légende */
+@media (max-width: 600px) {
+  .alerte { left: 8px; right: 8px; width: auto; top: 92px; padding: 12px 14px; }
+  .alerte h3 { font-size: 16px; }
+  .alerte .chiffres, .alerte p { font-size: 13px; }
+  .alerte .actions { flex-wrap: wrap; gap: 8px; }
+  .compteur { left: 8px; right: auto; top: 54px; font-size: 11px; padding: 6px 10px; }
+  .bascule { left: 8px; top: 8px; }
+  .commandes { left: 8px; right: 8px; flex-wrap: wrap; gap: 6px 12px; }
+  .commandes .barre { flex-basis: 100%; margin: 8px 0 4px; }
+  .aide { display: none; }
+  .legende-sim { bottom: 92px !important; font-size: 11px !important; }
+  .etiq { font-size: 10px; padding: 2px 6px; }
+  .etiq.boitier { font-size: 11px; }
+}
 /* Colonne de droite : comme la maquette 2D */
 .colonne { width: 380px; display: flex; flex-direction: column; gap: 16px; }
 .carte { background: #FFF; border: 1px solid #E3E7EC; border-radius: 8px; padding: 14px 18px; }
@@ -225,6 +241,12 @@ function sur(abs) {                                               // position et
   const f = (abs - s[i - 1]) / (s[i] - s[i - 1]);
   return [pts[i - 1].clone().lerp(pts[i], f), pts[i].clone()];
 }
+function surProlonge(a) {                                         // point de la voie F, prolongée tout droit au-delà des bouts
+  if (a < 0) return pts[0].clone().add(pts[0].clone().sub(pts[1]).setY(0).normalize().multiplyScalar(-a));
+  const fin = s[N - 1];
+  if (a > fin) return pts[N - 1].clone().add(pts[N - 1].clone().sub(pts[N - 2]).setY(0).normalize().multiplyScalar(a - fin));
+  return sur(a)[0];
+}
 const voitures = [];
 for (let k = 0; k < 3; k++) {
   const g = new THREE.Group();
@@ -330,17 +352,25 @@ let dernier = -1;
 // LIGNES 6, 14 ET 8 : SIMULATION (démonstration produit). AUCUNE MESURE N'EXISTE POUR CES LIGNES.
 // ----------------------------------------------------------------------------------------------------------------------
 // Seule la ligne F est mesurée (jeu Alstom : un train, une ligne, 3 dataloggers, une soirée). Pour les lignes 6, 14 et 8 :
-//   - le TRACÉ est réel (GTFS Idelis, données ouvertes), décalé de quelques dizaines de mètres là où deux lignes
-//     partagent la même rue, pour que les rames ne se traversent pas ;
-//   - le MOUVEMENT des rames est simulé (aller-retour à vitesse constante, pas d'horaire réel) ;
+//   - le TRACÉ est réel (GTFS Idelis, données ouvertes), lissé, et limité à la portion qui reste à 200 m des autres
+//     lignes, pour que les rames ne se traversent pas ;
+//   - le MOUVEMENT des rames est simulé (aller-retour avec freinage, arrêt de 1,5 s au terminus, pas d'horaire réel) ;
 //   - les VIBRATIONS, les réactions du datalogger et les ALERTES sont SIMULÉES : profil de démonstration généré par
 //     app/preparation/preparer_lignes_simulees.py (fonction profil_demo, graine fixe).
 // Choix de Melvyn et de ses collègues (2026-12-06) : montrer le comportement du produit déployé sur un réseau ; le
 // caractère simulé est dit à l'oral et écrit dans le README, volontairement PAS affiché dans l'application.
 // ======================================================================================================================
 const sims = [];
+const ECART_VOIT = 2.1, MARGE_RAME = ECART_VOIT + 1.0;            // entre centres de voitures ; demi-rame + marge
 for (const l of (d.lignes_sim || [])) {
-  const p = l.pts.map(([x, y]) => P(x, y, 0.07));
+  // Lissage (B) : moyenne glissante sur ±8 points (≈ ±160 m) ; les points GTFS bruts et le décalage entre voies
+  // parallèles font des zigzags qui donnaient des tremblements. Fenêtre réduite près des bouts pour garder les terminus.
+  const brut = l.pts.map(([x, y]) => P(x, y, 0.07));
+  const p = brut.map((q, i) => {
+    const w = Math.min(8, i, brut.length - 1 - i), r = new THREE.Vector3();
+    for (let k = -w; k <= w; k++) r.add(brut[i + k]);
+    return r.multiplyScalar(1 / (2 * w + 1));
+  });
   const n = p.length, coul = new THREE.Color(l.couleur);
   const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + p[i].distanceTo(p[i - 1]));
   // Voie : un segment par pas de 20 m, dans la couleur de la ligne tant que la rame n'y est pas passée
@@ -377,7 +407,8 @@ for (const l of (d.lignes_sim || [])) {
   const tag = etiquette(`ligne ${l.nom}`, "", p[0].clone().setY(1.7));
   // Départs décalés : les deux rames ne partent pas du même bout au même moment
   const debut = sims.length % 2 === 0 ? 0 : cum[n - 1] * 0.45;
-  sims.push({ l, p, n, cum, segs, voit, boite, ondesSim, etiqSim, sol, tag, abs: debut, sens: 1, depart: 0, atteinte: false, dernier: -1 });
+  const d0 = Math.max(debut, MARGE_RAME);                         // centre de la rame : jamais plus près du bout que sa demi-longueur
+  sims.push({ l, p, n, cum, segs, voit, boite, ondesSim, etiqSim, sol, tag, abs: d0, origine: d0, quai: 0, sens: 1, depart: 0, atteinte: false, dernier: -1 });
 }
 // Couleur de la voie d'une ligne simulée selon le niveau : la vibration se lit dans la couleur de SA ligne
 const niveauSim = (m, n) => n === "critique" ? m.l.couleur
@@ -430,24 +461,30 @@ window.__trajet = { sims, voitures, segmentsVoitures, distSegment };
 function majSim(dt, t) {
   const arret = enPause || alerteDe || alerteSim || fige;
   for (const m of sims) {
-    if (!arret) {
-      m.abs += m.sens * VITESSE_SIM * dt;
-      const fin = m.cum[m.n - 1];
-      if (m.abs >= fin || m.abs <= 0) {                           // terminus : demi-tour, nouveau trajet
-        m.abs = Math.min(Math.max(m.abs, 0), fin); m.sens *= -1; m.atteinte = false; m.sol.visible = false;
-        m.depart = m.abs <= 0 ? 0 : m.n - 1; m.dernier = -1;
+    const maxi = m.cum[m.n - 1] - MARGE_RAME;
+    if (!arret && m.quai <= t) {                                   // (C) à quai : la rame reste arrêtée jusqu'à m.quai
+      // Vitesse : douce au départ et à l'arrivée (racine de la distance, sur 4 unités ≈ 400 m), pleine entre les deux
+      const reste = m.sens > 0 ? maxi - m.abs : m.abs - MARGE_RAME, parti = Math.abs(m.abs - m.origine);
+      const f = Math.min(1, Math.max(0.12, Math.sqrt(Math.min(reste, parti) / 4)));
+      m.abs += m.sens * VITESSE_SIM * f * dt;
+      if (m.abs >= maxi || m.abs <= MARGE_RAME) {                 // terminus : arrêt 1,5 s puis repart dans l'autre sens
+        m.abs = Math.min(Math.max(m.abs, MARGE_RAME), maxi); m.origine = m.abs; m.quai = t + 1.5;
+        m.sens *= -1; m.atteinte = false; m.sol.visible = false; m.dernier = -1;
+        m.depart = surSim(m, m.abs + m.sens * MARGE_RAME)[1] - 1;  // la voie se recolore depuis la nouvelle tête
       }
     }
-    const [tete, i] = surSim(m, m.abs);
+    // Rame réversible (comme un tram) : les voitures ne changent pas de place au demi-tour, seule la tête change de bout
+    const [tete, i] = surSim(m, m.abs + m.sens * MARGE_RAME);
     const j = Math.min(i - 1, m.n - 2);
     if (j !== m.dernier) {                                        // voie colorée derrière la rame, sur ce trajet
       const a = Math.min(m.depart, j), b = Math.max(m.depart, j);
       m.segs.forEach((s, k) => s.material.color.set(k >= a && k <= b ? niveauSim(m, m.l.niveau[k]) : m.l.couleur));
       m.dernier = j;
     }
-    m.voit.forEach((v, k) => {                                    // voitures derrière la tête, dans le sens de marche
-      const [q] = surSim(m, m.abs - m.sens * k * 2.1), [r] = surSim(m, m.abs - m.sens * (k * 2.1 - 0.3));
-      v.position.copy(q); v.lookAt(r.x, q.y, r.z);
+    m.voit.forEach((v, k) => {                                    // (A) voiture posée sur 2 bogies, chacun sur la voie
+      const c = m.abs + (1 - k) * ECART_VOIT;                     // centre de la voiture k (la 1 au milieu)
+      const [av] = surSim(m, c + 0.75), [ar] = surSim(m, c - 0.75);
+      v.position.copy(av).lerp(ar, 0.5); v.lookAt(av.x, v.position.y, av.z);   // axe = corde entre les bogies : pas d'à-coup
     });
     if (m.l.exces[j] >= 1.30) {                                   // au-dessus de 130 % : ondes gardées 1,5 s (lisible)
       const nouveau = (m.vuJusque || 0) <= t;                     // le maintien précédent est fini : nouveau passage fort
@@ -503,7 +540,10 @@ if (sims.length) {                                                // légende co
   }
   // Train : tête à l'abscisse courante, voitures derrière
   const abs = s[Math.min(i, N - 1)] + (idx - i) * (s[Math.min(i + 1, N - 1)] - s[Math.min(i, N - 1)]);
-  voitures.forEach((v, k) => { const [p, q] = sur(abs - 1.2 - k * 2.35); v.position.copy(p); v.lookAt(q.x, p.y, q.z); });
+  voitures.forEach((v, k) => {                                   // (A) voiture sur 2 bogies, chacun sur la voie
+    const c = abs - 1.2 - k * 2.35, av = surProlonge(c + 0.85), ar = surProlonge(c - 0.85);
+    v.position.copy(av).lerp(ar, 0.5); v.lookAt(av.x, v.position.y, av.z);
+  });
   // Datalogger : s'allume et émet des ondes dès que la vibration dépasse 130 % là où il passe
   const e = T.exces[Math.min(i, N - 1)], choc = e >= 1.30 || alerteDe;
   boitier.material.emissiveIntensity = choc ? 0.6 + 0.4 * Math.sin(t * 9) : 0;

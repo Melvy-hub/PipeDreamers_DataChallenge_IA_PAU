@@ -56,9 +56,7 @@ def nuage(m: pd.DataFrame) -> alt.LayerChart:
     normaux = alt.Chart(m[m["decision"] == "normal"]).mark_circle(size=40, color=GRIS, opacity=0.9).encode(x=x, y=y)
     signales = alt.Chart(m[m["decision"] != "normal"]).mark_circle(size=130, opacity=1, stroke="white",
                                                                   strokeWidth=1.2).encode(
-        x=x, y=y, color=alt.Color("decision:N", scale=ordre_couleur,
-                                  legend=alt.Legend(title=None, orient="top", labelFont=t.POLICE_TEXTE,
-                                                    labelFontSize=14, symbolType="circle", symbolSize=120)),
+        x=x, y=y, color=alt.Color("decision:N", scale=ordre_couleur, legend=None),   # légende en HTML (voir plus bas)
         tooltip=[alt.Tooltip("voie:N", title="voie"), alt.Tooltip("pk:Q", title="PK (m)"),
                  alt.Tooltip("decision:N", title="décision")])
     traits = pd.DataFrame({"v": [SEUIL]})
@@ -78,6 +76,12 @@ c.entete(FICHIER, "Comparer les méthodes · 4/5",
 
 gauche, droite = st.columns([2.2, 1], gap="medium")
 with gauche:
+    # Légende HTML qui passe à la ligne (flex-wrap) : sur téléphone, la légende du graphique coupait le 3e libellé
+    pastilles = "".join(f'<span style="display:inline-flex;align-items:center;gap:8px;font-size:14px">'
+                        f'<span style="width:11px;height:11px;border-radius:50%;background:{coul}"></span>{lib}</span>'
+                        for lib, coul in zip(LIBELLES[:3], [ROUGE, VIOLET, t.STAT]))
+    st.markdown(f'<div style="display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center">{pastilles}</div>',
+                unsafe_allow_html=True)
     st.altair_chart(nuage(m), width="stretch")
     c.source("Chaque point est un tronçon de 20 m (voie et PK). Abscisse : le plus grand de la part de passages forts et "
              "de la part de passages avec choc selon la statistique (Ruth). Ordonnée : la même idée pour l'IA (Maroua). "

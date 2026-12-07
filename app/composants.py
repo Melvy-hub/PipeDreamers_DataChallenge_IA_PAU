@@ -163,6 +163,15 @@ h1.titre .mot-ia {{ color: {t.IA}; font-family: inherit; }}
 .tuile .rond .fa {{ color: #FFFFFF; font-size: 17px; }}
 .tuile b {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-size: 22px; line-height: 1.1; display: block; }}
 .tuile small {{ font-size: 14px; color: {t.TEXTE_2}; line-height: 1.3; display: block; margin-top: 6px; }}
+/* Téléphone (moins de 640 px) : tuiles empilées (côte à côte, la dernière sortait de l'écran et le texte passait
+   à un mot par ligne) ; en-tête réaffiché, transparent, pour garder le bouton qui ouvre le menu (menu fermé au départ) */
+@media (max-width: 640px) {{
+  .tuiles {{ grid-template-columns: 1fr !important; }}
+  [data-testid="stHeader"] {{ display: block !important; background: transparent !important; }}
+  /* le bouton du menu est rangé dans la barre d'outils : on la réaffiche, sans ses autres actions */
+  [data-testid="stToolbar"] {{ display: flex !important; }}
+  [data-testid="stMainMenu"], [data-testid="stToolbarActions"] {{ display: none !important; }}
+}}
 .encadre {{ border-radius: 10px; padding: 16px 20px; font-size: 15px; line-height: 1.45; }}
 .encadre .entete-encadre {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px;
   margin-bottom: 8px; }}

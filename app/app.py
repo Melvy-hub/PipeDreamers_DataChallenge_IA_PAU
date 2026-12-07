@@ -15,7 +15,7 @@ import recit
 
 # Configuration commune, avant tout autre appel Streamlit
 st.set_page_config(page_title="Vibrations des moteurs · Pipe Dreamers", page_icon=":material/train:",
-                   layout="wide", initial_sidebar_state="expanded")
+                   layout="wide", initial_sidebar_state="auto")   # auto : ouvert sur ordinateur, fermé sur téléphone
 
 pages = [st.Page(p.fichier, title=p.titre, icon=p.icone, default=(i == 0)) for i, p in enumerate(recit.PAGES)]
 # Menu standard caché : la barre latérale est le plan de ligne dessiné par composants.menu() (maquettes)

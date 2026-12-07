@@ -218,6 +218,21 @@ h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-weight: 700; font-size: 
 .rail .f {{ position: absolute; left: 0; right: 0; height: 2px; background: #E3EAF3; }}
 .feu {{ position: absolute; top: -5px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid {PLAN_FOND}; }}
 .fleche {{ position: absolute; right: -6px; top: -8px; color: {orange}; font-size: 28px; line-height: 1; text-shadow: 0 0 10px {orange}; }}
+.pt {{ display: none; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }}
+/* Téléphone (moins de 600 px) : 4 étapes en 2 × 2, rail masqué (il suppose 4 colonnes en ligne), textes plus petits */
+@media (max-width: 600px) {{
+  h2 {{ font-size: 17px; }}
+  .surt {{ font-size: 12px; }}
+  #cols {{ display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px 10px; }}
+  .col {{ padding-right: 0; }}
+  .v {{ font-size: 19px; }}
+  .d {{ min-height: 0; }}
+  .rail {{ display: none; }}
+  .pt {{ display: inline-block !important; }}          /* les feux du rail deviennent des pastilles près des questions */
+  .decision {{ padding: 14px 16px; }}
+  .coin {{ font-size: 11px; line-height: 1.5; padding: 6px 8px; }}
+  .coin i {{ width: 16px; }}
+}}
 </style>
 <div class="surt" id="rame-haut">ZOOM SUR LE CAPTEUR · ce qu’il mesure quand le train passe sur la zone ·
   <span id="onglets"></span></div>
@@ -232,7 +247,9 @@ h2 {{ font-family: '{t.POLICE_TITRE}', sans-serif; font-weight: 700; font-size: 
 <span class="fleche">▶</span></div></div>
 <script type="module">
 import {{ vueRame }} from "./app/static/js/vues_3d.js?v={VERSION_JS}";
-const RAMES = {json.dumps(rames)}, HAUTEUR = {hauteur};
+// Sur téléphone, vue moins haute : le cadre de l'app a une hauteur fixe et le titre, plus long, passe sur 3 lignes
+const RAMES = {json.dumps(rames)}, HAUTEUR = innerWidth < 600 ? 360 : {hauteur};
+document.getElementById("vue").style.height = HAUTEUR + "px";
 const fr = (x, n) => x.toFixed(n).replace(".", ",");
 const P1 = [5380, 5460];                                    // priorité 1 (3 capteurs, deux méthodes)
 function decision(z) {{
@@ -259,8 +276,9 @@ window.choisirZone = (nom) => {{
   document.getElementById("titre").textContent = "Au km " + fr(z.debut_m / 1000, 2) + " (" + (z.sim ? nom : "ligne F, " + nom) + "), le moteur vibre "
     + fr(z.exces, 1) + " fois plus que la normale, " + z.forts + " passages sur " + z.total;
   const etapes = decision(z);
-  document.getElementById("cols").innerHTML = etapes.map(([q, v, d, c]) =>
-    `<div class="col"><div class="q">${{q}}</div><div class="v" style="color:${{c}}">${{v}}</div><div class="d">${{d}}</div></div>`).join("");
+  document.getElementById("cols").innerHTML = etapes.map(([q, v, d, c, f]) =>
+    `<div class="col"><div class="q">${{f ? `<span class="pt" style="background:${{f}}"></span>` : ""}}${{q}}</div>`
+    + `<div class="v" style="color:${{c}}">${{v}}</div><div class="d">${{d}}</div></div>`).join("");
   document.getElementById("feux").innerHTML = etapes.slice(0, 3).map(([, , , , f], k) =>
     `<span class="feu" style="left:calc(${{k}} * (100% - 20px) / 3);background:${{f}};box-shadow:0 0 10px ${{f}}"></span>`).join("");
   // Nouvelle vue 3D : on retire l'ancien dessin (canvas et étiquettes), la légende et l'aide restent
