@@ -299,3 +299,169 @@ def visuel(adresse: str, alt: str) -> None:
     """Une image (adresse « data: » ou fichier servi), avec son texte alternatif ; classe « visuel » pour les tests."""
     st.markdown(f'<img class="visuel" src="{adresse}" alt="{html.escape(alt)}" style="width:100%;display:block">',
                 unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ supervision des capteurs (page Les données)
+# Maquette v6 validée par Melvyn le 2026-12-09 (scratchpad maquette_supervision_v6.py). Lecture de haut en bas, une
+# idée par étage : le train vu de profil avec ses 3 capteurs et la part de voie mesurée par chacun (le SEUL endroit où
+# figurent ces %), puis « À noter » (le trajet le moins couvert), puis le détail par trajet, replié.
+# Un schéma 2D plutôt que la 3D : en 3D, un lecteur non technique devait chercher les boîtiers (retour de Melvyn).
+SUPERVISION = Path(__file__).resolve().parent / "static" / "vues_3d" / "supervision.json"
+
+
+@st.cache_data(show_spinner=False)
+def _lire_supervision(chemin: str, date_modif: float) -> dict:
+    """Lecture mise en cache ; date_modif fait partie de la clé : le fichier régénéré est relu."""
+    import json
+    return json.loads(Path(chemin).read_text(encoding="utf-8"))
+
+
+def donnees_supervision() -> dict | None:
+    """Chiffres réels de la supervision (preparer_supervision.py) ; None si le fichier n'a pas encore été préparé."""
+    return _lire_supervision(str(SUPERVISION), SUPERVISION.stat().st_mtime) if SUPERVISION.exists() else None
+
+
+def _insecable(texte: str) -> str:
+    """Espaces insécables : un chiffre ne se sépare ni de son unité, ni de « PK », ni de ses milliers (téléphone)."""
+    import re
+    texte = re.sub(r"(\d) (\d{3})", lambda m: m.group(1) + " " + m.group(2), texte)
+    return texte.replace(" %", " %").replace(" km", " km").replace("PK ", "PK ")
+
+
+def supervision_capteurs(d: dict) -> None:
+    """Le train de profil, les 3 capteurs et leur part de voie mesurée, « À noter » et le détail par trajet replié.
+    Tout est calculé depuis d (aucun chiffre écrit à la main) : une 2e livraison s'affichera sans changer ce code."""
+    caps = d["capteurs"]
+    n_traj = len(next(iter(caps.values()))["trajets"])
+    # Positions sur le schéma (unités du viewBox 1000 x 276) : bogie B1 à gauche, B2 à droite ; moteur TM1 = roue de
+    # gauche, TM2 = roue de droite (convention d'après le nom des fichiers, signalée dans la note du bas)
+    roues = {"B1": (200, 300), "B2": (700, 800)}
+    x_roue = {c: roues[c[:2]][0 if c.endswith("TM1") else 1] for c in caps}
+    # Étiquettes : sous leur roue, mais écartées quand 2 capteurs sont sur le même bogie (sinon elles se touchent
+    # sur téléphone) : TM1 décalé de 60 vers la gauche, TM2 de 80 vers la droite (réglé sur la maquette v6)
+    x_etiq = {c: x_roue[c] + (0 if sum(k[:2] == c[:2] for k in caps) == 1 else (-60 if c.endswith("TM1") else 80)) for c in caps}
+
+    # Trajet le moins couvert, tous capteurs confondus (calculé) ; heure = départ le plus tôt des capteurs sur ce trajet
+    depart = lambda k: min(v["trajets"][k]["depart"] for v in caps.values())
+    cap_min, k_min = min(((c, k) for c in caps for k in range(n_traj)), key=lambda ck: caps[ck[0]]["trajets"][ck[1]]["part"])
+    m = caps[cap_min]["trajets"][k_min]
+    autres = min(t["part"] for c in caps for k, t in enumerate(caps[c]["trajets"]) if (c, k) != (cap_min, k_min))
+    a_noter = (f"À {depart(k_min)}, vers l'{'est' if m['est'] else 'ouest'}, <b>{cap_min}</b> n'a mesuré que "
+               f"<b>{m['part']} % de la voie</b>")
+    if m["trou"]:                                         # où la voie manque, dans le sens du trajet, et sur combien de km
+        a, b = (m["trou"][0], m["trou"][1]) if m["est"] else (m["trou"][1], m["trou"][0])
+        a_noter += (f" : il lui manque {fr(abs(b - a) / 1000, 1)} km de voie, de PK {fr(a)} à PK {fr(b)}")
+    a_noter += f". Sur les autres trajets, chaque capteur a mesuré au moins {autres} % de la voie."
+    a_noter = _insecable(a_noter)
+
+    roues_svg = "".join(f'<circle cx="{x}" cy="214" r="20" class="roue"/><circle cx="{x}" cy="214" r="5" class="moyeu"/>'
+                        for r in roues.values() for x in r)
+    bogies_svg = "".join(f'<rect x="{r[0] - 42}" y="188" width="{r[1] - r[0] + 84}" height="12" rx="4" class="bogie"/>'
+                         for r in roues.values())
+    vitres_svg = "".join(f'<rect x="{x}" y="66" width="{w}" height="50" rx="8" class="vitre"/>'
+                         for x, w in [(92, 110), (232, 110), (452, 96), (578, 96), (798, 110)])
+    portes_svg = "".join(f'<rect x="{x}" y="58" width="74" height="118" rx="5" class="porte"/>'
+                         f'<line x1="{x + 37}" y1="62" x2="{x + 37}" y2="172" class="joint"/>' for x in (360, 704))
+    capteurs_svg = "".join(
+        f'<path d="M{x_roue[c]} 214 V 250 L {x_etiq[c]} 286 V 300" class="filet"/>'
+        f'<circle cx="{x_roue[c]}" cy="214" r="17" class="halo"/><circle cx="{x_roue[c]}" cy="214" r="8" class="point"/>'
+        for c in caps)
+    # st.html filtre le HTML (DOMPurify) et retire tout SVG : le dessin est donc servi comme une image (data:), avec
+    # son propre style ; les zones à toucher sont des boutons invisibles posés par-dessus, en % de l'image
+    import base64
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 24 1000 276"><style>
+.caisse {{ fill: #F3F6F9; stroke: #CBD4DE; stroke-width: 1.2; }} .lisere {{ fill: {t.STAT}; opacity: .55; }}
+.vitre {{ fill: #34506F; opacity: .85; }} .porte {{ fill: #E9EEF3; stroke: #C3CDD8; stroke-width: 1; }} .joint {{ stroke: #C3CDD8; stroke-width: 1; }}
+.bogie {{ fill: #4A5563; }} .roue {{ fill: #6B7684; stroke: #4A5563; stroke-width: 1.5; }} .moyeu {{ fill: #B4BEC9; }}
+.rail {{ stroke: #B4BEC9; stroke-width: 1.5; }} .filet {{ fill: none; stroke: {t.STAT}; stroke-width: 1.2; }}
+.halo {{ fill: {t.STAT}; opacity: .14; transform-box: fill-box; transform-origin: center; animation: p 2.4s ease-in-out infinite; }}
+.point {{ fill: {t.STAT}; stroke: #FFF; stroke-width: 2.5; }}
+@keyframes p {{ 50% {{ transform: scale(1.35); opacity: .06; }} }}
+@media (prefers-reduced-motion: reduce) {{ .halo {{ animation: none; }} }}
+</style>
+<line x1="0" y1="236" x2="1000" y2="236" class="rail"/>
+<path d="M60 176 V 74 Q 60 40 100 36 L 900 36 Q 940 40 940 74 V 176 Z" class="caisse"/>
+<rect x="60" y="150" width="880" height="8" class="lisere"/>
+{vitres_svg}{portes_svg}{bogies_svg}{roues_svg}{capteurs_svg}</svg>"""
+    image = "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    zones = "".join(f'<button class="zone" data-c="{c}" aria-label="{c}, {v["part"]} % de la voie mesurée" '
+                    f'style="left:{x_roue[c] / 10}%;top:{(214 - 24) / 276 * 100:.1f}%"></button>' for c, v in caps.items())
+    etiquettes = "".join(
+        f'<button class="etiq" data-c="{c}" style="left:{x_etiq[c] / 10}%"><span class="pc">{v["part"]} %</span>'
+        f'<span class="nom">{c}</span><span class="pos">bogie {c[1]} · moteur {c[-1]}</span></button>'
+        for c, v in caps.items())
+    lignes = ""
+    for k in range(n_traj):
+        t0 = next(iter(caps.values()))["trajets"][k]
+        cellules = "".join(
+            f'<td data-c="{c}" class="{"bas" if (c, k) == (cap_min, k_min) else ""}"><span class="mini">'
+            f'<i style="width:{v["trajets"][k]["part"]}%"></i></span>{v["trajets"][k]["part"]} %</td>'
+            for c, v in caps.items())
+        lignes += (f'<tr><th>{depart(k)}</th><td class="sens">{"→ est" if t0["est"] else "← ouest"}</td>{cellules}</tr>')
+    entetes = "".join(f'<th data-c="{c}">{c}</th>' for c in caps)
+
+    st.html(f"""<style>
+.sup {{ color: {t.ENCRE}; font-family: '{t.POLICE_TEXTE}', sans-serif; }}
+.sup .scene {{ background: #FFF; border-radius: 12px; padding: 44px 56px 26px; box-shadow: 0 1px 3px rgba(22,35,58,.05); }}
+.sup .train {{ display: block; width: 100%; height: auto; overflow: visible; }}
+.sup .cadre {{ max-width: 820px; margin: 0 auto; }}   /* largeur de la maquette v6 : étiré sur tout l'écran, le dessin redevient « gros » */
+.sup .dessin {{ position: relative; }}
+.sup .zone {{ position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; padding: 0;
+  background: transparent; border: 2px solid transparent; cursor: pointer; }}
+.sup .zone.choisi {{ border-color: {t.ENCRE}; width: 26px; height: 26px; }}
+.sup .zone:focus-visible {{ outline: 2px solid {t.ENCRE}; outline-offset: 2px; }}
+.sup .etiquettes {{ position: relative; height: 74px; }}
+.sup .etiq {{ position: absolute; top: 0; transform: translateX(-50%); background: none; border: 0; padding: 0; cursor: pointer;
+  text-align: center; color: inherit; font: inherit; white-space: nowrap; }}
+.sup .etiq .pc {{ display: block; font: 700 26px/1 '{t.POLICE_TITRE}'; letter-spacing: -.01em; }}
+.sup .etiq .nom {{ display: block; font: 500 11px '{t.POLICE_MESURE}'; margin-top: 7px; color: #34506F; }}
+.sup .etiq .pos {{ display: block; font-size: 11px; color: #98A3B0; margin-top: 2px; }}
+.sup .etiq.choisi .pc {{ color: #00797F; }}
+.sup .noter {{ display: flex; gap: 16px; align-items: baseline; margin: 22px -24px 0; padding: 16px 24px 0;
+  border-top: 1px solid #ECEEF1; font-size: 13.5px; line-height: 1.55; color: #34404F; }}
+.sup .noter b {{ font-weight: 600; color: {t.ENCRE}; }}
+.sup .noter .k {{ display: inline-flex; align-items: center; gap: 7px; font: 500 11px '{t.POLICE_MESURE}'; color: #00797F; white-space: nowrap; }}
+.sup .noter .k::before {{ content: ""; width: 6px; height: 6px; border-radius: 50%; background: {t.STAT}; }}
+.sup details {{ margin-top: 16px; background: #FFF; border-radius: 12px; padding: 4px 20px; }}
+.sup summary {{ cursor: pointer; padding: 14px 0; font-weight: 600; font-size: 15px; list-style: none; display: flex; justify-content: space-between; }}
+.sup summary::-webkit-details-marker {{ display: none; }}
+.sup summary::after {{ content: "+"; font: 500 20px '{t.POLICE_MESURE}'; color: #00797F; line-height: 1; }}
+.sup details[open] summary::after {{ content: "−"; }}
+.sup table {{ width: 100%; border-collapse: collapse; margin: 0 0 16px; font: 500 13px '{t.POLICE_MESURE}'; }}
+.sup th, .sup td {{ padding: 7px 6px; text-align: left; border-top: 1px solid #ECEEF1; white-space: nowrap; }}
+.sup thead th {{ border-top: 0; color: {t.TEXTE_2}; font-weight: 500; font-size: 12px; }}
+.sup tbody th {{ font-weight: 500; }} .sup .sens {{ color: {t.TEXTE_2}; }}
+.sup .mini {{ display: inline-block; width: 64px; height: 6px; background: #ECEEF1; border-radius: 3px; vertical-align: middle; margin-right: 8px; overflow: hidden; }}
+.sup .mini i {{ display: block; height: 100%; background: {t.STAT}; }}
+.sup td.bas {{ font-weight: 700; }} .sup td.bas .mini i {{ background: {t.ENCRE}; }}
+.sup .col-choisie {{ background: #EEF8F8; }}
+@media (max-width: 640px) {{
+  .sup .scene {{ padding: 26px 14px 18px; }}
+  .sup .etiquettes {{ height: 52px; }} .sup .etiq .pc {{ font-size: 20px; }} .sup .etiq .nom {{ font-size: 10px; }} .sup .etiq .pos {{ display: none; }}
+  .sup .noter {{ display: block; font-size: 13px; margin: 18px -14px 0; padding: 14px 14px 0; }} .sup .noter .k {{ display: flex; margin-bottom: 6px; }}
+  .sup details {{ padding: 4px 12px; }} .sup .mini {{ display: none; }} .sup .sens {{ font-size: 11px; }} .sup th, .sup td {{ padding: 7px 3px; }} }}
+</style>
+<div class="sup">
+<section class="scene">
+<div class="cadre"><div class="dessin"><img class="train" src="{image}" alt="Train vu de profil avec ses {len(caps)} capteurs">{zones}</div>
+<div class="etiquettes">{etiquettes}</div></div>
+<div class="noter"><span class="k">À noter</span><span>{a_noter}</span></div>
+</section>
+<details><summary>Détail par trajet</summary>
+<table><thead><tr><th>Départ</th><th>Sens</th>{entetes}</tr></thead><tbody>{lignes}</tbody></table></details>
+</div>
+<script>
+// Toucher un capteur (pastille ou chiffre) : il passe en avant, et le détail s'ouvre sur sa colonne
+(() => {{
+  const racine = document.currentScript ? document.currentScript.previousElementSibling : document.querySelector(".sup");
+  const sup = racine && racine.classList.contains("sup") ? racine : document.querySelector(".sup");
+  const choisir = c => {{
+    sup.querySelectorAll("[data-c]").forEach(e => e.classList.toggle(e.tagName === "TD" || e.tagName === "TH" ? "col-choisie" : "choisi", e.dataset.c === c));
+    sup.querySelector("details").open = true;
+  }};
+  sup.querySelectorAll(".zone, .etiq").forEach(e => {{
+    e.addEventListener("click", () => choisir(e.dataset.c));
+    e.addEventListener("keydown", ev => {{ if (ev.key === "Enter" || ev.key === " ") {{ ev.preventDefault(); choisir(e.dataset.c); }} }});
+  }});
+}})();
+</script>""", unsafe_allow_javascript=True)   # JS de notre propre code (aucune donnée saisie par un utilisateur)

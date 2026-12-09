@@ -1,0 +1,239 @@
+{
+ "jour": "24/08/2026",
+ "train": "2",
+ "voiture": "M1",
+ "troncons_par_sens": 275,
+ "capteurs": {
+  "B1-TM2": {
+   "part": 96,
+   "trajets": [
+    {
+     "depart": "22:54",
+     "est": false,
+     "part": 97,
+     "trou": [
+      5420,
+      5480
+     ]
+    },
+    {
+     "depart": "23:00",
+     "est": true,
+     "part": 99,
+     "trou": [
+      0,
+      20
+     ]
+    },
+    {
+     "depart": "23:06",
+     "est": false,
+     "part": 98,
+     "trou": [
+      2780,
+      2840
+     ]
+    },
+    {
+     "depart": "23:13",
+     "est": true,
+     "part": 99,
+     "trou": [
+      0,
+      0
+     ]
+    },
+    {
+     "depart": "23:20",
+     "est": false,
+     "part": 83,
+     "trou": [
+      4560,
+      5480
+     ]
+    },
+    {
+     "depart": "23:26",
+     "est": true,
+     "part": 93,
+     "trou": [
+      0,
+      360
+     ]
+    },
+    {
+     "depart": "23:34",
+     "est": false,
+     "part": 99,
+     "trou": [
+      2820,
+      2840
+     ]
+    },
+    {
+     "depart": "23:41",
+     "est": true,
+     "part": 100,
+     "trou": [
+      2820,
+      2820
+     ]
+    }
+   ]
+  },
+  "B2-TM1": {
+   "part": 97,
+   "trajets": [
+    {
+     "depart": "22:54",
+     "est": false,
+     "part": 99,
+     "trou": [
+      0,
+      0
+     ]
+    },
+    {
+     "depart": "23:00",
+     "est": true,
+     "part": 99,
+     "trou": [
+      2800,
+      2820
+     ]
+    },
+    {
+     "depart": "23:07",
+     "est": false,
+     "part": 92,
+     "trou": [
+      5120,
+      5480
+     ]
+    },
+    {
+     "depart": "23:13",
+     "est": true,
+     "part": 97,
+     "trou": [
+      2840,
+      2940
+     ]
+    },
+    {
+     "depart": "23:19",
+     "est": false,
+     "part": 99,
+     "trou": [
+      0,
+      0
+     ]
+    },
+    {
+     "depart": "23:25",
+     "est": true,
+     "part": 98,
+     "trou": [
+      2800,
+      2840
+     ]
+    },
+    {
+     "depart": "23:35",
+     "est": false,
+     "part": 95,
+     "trou": [
+      2560,
+      2780
+     ]
+    },
+    {
+     "depart": "23:41",
+     "est": true,
+     "part": 98,
+     "trou": [
+      2820,
+      2860
+     ]
+    }
+   ]
+  },
+  "B2-TM2": {
+   "part": 92,
+   "trajets": [
+    {
+     "depart": "22:54",
+     "est": false,
+     "part": 95,
+     "trou": [
+      5300,
+      5480
+     ]
+    },
+    {
+     "depart": "23:00",
+     "est": true,
+     "part": 99,
+     "trou": [
+      0,
+      0
+     ]
+    },
+    {
+     "depart": "23:06",
+     "est": false,
+     "part": 97,
+     "trou": [
+      2780,
+      2840
+     ]
+    },
+    {
+     "depart": "23:13",
+     "est": true,
+     "part": 98,
+     "trou": [
+      2800,
+      2840
+     ]
+    },
+    {
+     "depart": "23:21",
+     "est": false,
+     "part": 55,
+     "trou": [
+      3120,
+      5480
+     ]
+    },
+    {
+     "depart": "23:26",
+     "est": true,
+     "part": 98,
+     "trou": [
+      2800,
+      2840
+     ]
+    },
+    {
+     "depart": "23:35",
+     "est": false,
+     "part": 97,
+     "trou": [
+      2740,
+      2840
+     ]
+    },
+    {
+     "depart": "23:41",
+     "est": true,
+     "part": 99,
+     "trou": [
+      2800,
+      2840
+     ]
+    }
+   ]
+  }
+ }
+}
